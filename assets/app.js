@@ -462,7 +462,7 @@
       x.setAttribute('aria-pressed', String(x === b));
       document.getElementById(x.dataset.for).hidden = x !== b;
     });
-    btns.forEach((b) => b.addEventListener('click', () => pick(b)));
+    btns.forEach((b) => b.addEventListener('click', () => { pick(b); if (box.classList.contains('piped')) laySpine(box); }));
     pick(btns.find((b) => 'first' in b.dataset) || btns[0]);
   });
 

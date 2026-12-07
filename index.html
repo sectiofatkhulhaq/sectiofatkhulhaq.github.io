@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sectio Fatkhul Amrulloh Haq, network security engineer</title>
+<title>Sectio Fatkhul | Network Security Engineer</title>
 <meta name="description" content="Senior network security engineer. I implement, manage and advise on network security for large organizations, with experience in banking and government.">
 <link rel="canonical" href="https://sectiofatkhulhaq.github.io/">
 <meta property="og:type" content="website">
@@ -18,13 +18,15 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08212a">
 <meta property="og:image:alt" content="Portrait of Sectio with cables running to the sections of the site">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Sectio Fatkhul Amrulloh Haq", "jobTitle": "Senior Network Security Engineer", "url": "https://sectiofatkhulhaq.github.io/", "image": "https://sectiofatkhulhaq.github.io/assets/share.png", "address": {"@type": "PostalAddress", "addressLocality": "Depok", "addressCountry": "ID"}, "knowsAbout": ["Network security", "Firewall", "Web application firewall", "Load balancing", "DDoS protection"], "sameAs": ["https://www.linkedin.com/in/sectiofatkhul", "https://github.com/sectiofatkhulhaq"]}</script>
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/projects.js" defer></script>
 <script src="assets/app.js" defer></script>
+<script src="assets/lab.js" defer></script>
 </head>
 <body>
 <header class="bar">
@@ -216,9 +218,15 @@
 
 <section class="view piped" id="lab" data-tabs>
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Lab</h2><p>Two short security exercises. Everything runs in your browser with simulated traffic.</p></div>
-  <div class="find deck solo"><div class="chips" role="group" aria-label="Exercises"><span>Exercise</span><button type="button" data-for="l-attack">Attack the network</button><button type="button" data-for="l-rules">Fix the firewall</button></div></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Lab</h2><p>Six hands-on exercises from network security work. Safe to break, with simulated traffic only.</p></div>
+  <div class="find deck solo"><div class="chips" role="group" aria-label="Exercises"><span>Exercise</span><button type="button" data-for="l-map">Two data centers</button><button type="button" data-for="l-attack">Attack the network</button><button type="button" data-for="l-rules">Fix the firewall</button><button type="button" data-for="l-waf">Be the web filter</button><button type="button" data-for="l-fault">Find the fault</button><button type="button" data-for="l-net">Subnet sprint</button></div><p id="labdone" aria-live="polite">0 of 6 completed</p></div>
   <div class="body">
+    <div id="l-map" class="bench">
+      <div id="svc" data-plug="left" role="group" aria-label="Follow a service"></div>
+      <div id="dc"></div>
+      <div class="pair"><div id="dccard" aria-live="polite"></div><div><h3 role="heading" aria-level="2">Break something</h3><p id="dcmsg" aria-live="polite"></p><p class="row"><button type="button" class="pill" id="f-dc">Power off DC-1</button><button type="button" class="pill" id="f-fix">Repair everything</button></p></div></div>
+      <p class="note">A simplified reference design. Each box stands for a redundant pair of devices.</p>
+    </div>
     <div id="l-attack">
       <div class="console" data-plug="left">
         <div class="send" id="send" role="group" aria-label="Choose traffic to send">
@@ -246,6 +254,15 @@
         <p id="r-msg" aria-live="polite"></p>
       </div>
     </div>
+    <div id="l-waf" class="bench"><div class="pair"><div id="wafq" data-plug="left"></div><div id="wafa" aria-live="polite"></div></div></div>
+    <div id="l-fault" class="bench">
+      <div class="pair">
+        <div data-plug="left"><h3 role="heading" aria-level="2">The report</h3><p id="fs" class="say"></p><h3 role="heading" aria-level="2">Run checks</h3><div id="fchk" class="many"></div></div>
+        <div><h3 role="heading" aria-level="2">Evidence</h3><p id="fused" class="quiet"></p><div id="fout" role="log" tabindex="0" aria-label="Check results"></div></div>
+      </div>
+      <div class="wideb"><h3 role="heading" aria-level="2">What is the cause?</h3><div id="fans" class="many"></div><p id="fmsg" aria-live="polite"></p></div>
+    </div>
+    <div id="l-net" class="bench"><div class="pair"><div id="netq" data-plug="left"></div><div id="neta" aria-live="polite"></div></div></div>
   </div>
 </section>
 </main>
