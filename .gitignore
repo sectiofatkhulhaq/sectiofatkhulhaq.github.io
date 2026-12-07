@@ -1,0 +1,27 @@
+# Never publish documents, keys or device files
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.csv
+*.zip
+*.rar
+*.7z
+*.env
+.env*
+*.key
+*.pem
+*.pfx
+*.ucs
+*.conf
+*.cfg
+*.log
+*.bak
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
