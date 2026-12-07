@@ -156,75 +156,171 @@
     : { good: ['#0b8f8a', '#c98a00', '#3f68f0'], bad: '#d4278f', ring: '#0b8f8a', line: '#c3d9de' });
   const JACKETS = [[.42, .95, .93], [.42, .95, .93], [.62, .9, 1], [.35, .75, .95], [1, .85, .12], [.42, .55, 1], [.24, .86, .55], [1, .55, .24], [.94, .27, .62]];
 
-  const VERT = `
-    attribute vec2 a; attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3; attribute vec4 c;
-    uniform vec2 size; uniform vec2 mid; uniform vec2 rot; uniform float time; uniform float wide;
-    varying float t; varying float side; varying float near; varying vec4 tone;
-    vec3 curve(float k) {
-      float j = 1.0 - k;
-      vec3 p = j*j*j*p0 + 3.0*j*j*k*p1 + 3.0*j*k*k*p2 + k*k*k*p3;
-      float loose = sin(k * 3.1416);
-      p.y += sin(time * 0.5 + c.a * 40.0 + k * 3.0) * 11.0 * loose;
-      p.z += cos(time * 0.4 + c.a * 70.0 + k * 2.0) * 22.0 * loose;
-      return p;
+  // One space for the whole site. "shape" 0 is the bundle around the portrait, 1 is the inside of a fibre tunnel.
+  const SPACE = `
+    uniform vec2 size; uniform vec2 mid; uniform vec2 rot; uniform float time; uniform float travel; uniform float tube;
+    vec2 bend(float z) {
+      return (vec2(sin((z + travel) * 0.00055), cos((z + travel) * 0.00043)) - vec2(sin(travel * 0.00055), cos(travel * 0.00043))) * 0.62 * tube;
     }
     vec3 look(vec3 p) {
       float s = sin(rot.x), q = cos(rot.x);
       p = vec3(p.x*q + p.z*s, p.y, p.z*q - p.x*s);
       s = sin(rot.y); q = cos(rot.y);
       p = vec3(p.x, p.y*q + p.z*s, p.z*q - p.y*s);
-      float f = ${DEPTH}.0 / max(120.0, ${DEPTH}.0 + p.z);
+      float f = ${DEPTH}.0 / max(90.0, ${DEPTH}.0 + p.z);
       return vec3(mid + p.xy * f, f);
+    }
+    vec4 clip(vec2 p) { return vec4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0); }`;
+  // Light stays low behind text.
+  const VEIL = `
+    precision highp float;
+    uniform vec4 veil; uniform float hush; uniform vec2 pix; uniform float dark;
+    float clear() { vec2 p = gl_FragCoord.xy / pix; p.y = 1.0 - p.y; return mix(hush, 1.0, smoothstep(veil.z, veil.w, dot(p, veil.xy))); }
+    vec4 lit(vec3 col, float a) { if (dark < 0.5) { col *= 0.6; a = min(a * 0.9, 1.0); } return vec4(col * a, a * (1.0 - dark)); }`;
+  const VERT = `
+    attribute vec2 a; attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3; attribute vec4 c;
+    uniform float wide; uniform float shape;
+    varying float t; varying float side; varying float near; varying vec4 tone;
+    ${SPACE}
+    vec3 curve(float k) {
+      float j = 1.0 - k;
+      vec3 p = j*j*j*p0 + 3.0*j*j*k*p1 + 3.0*j*k*k*p2 + k*k*k*p3;
+      float loose = sin(k * 3.1416);
+      p.y += sin(time * 0.5 + c.a * 40.0 + k * 3.0) * 11.0 * loose;
+      p.z += cos(time * 0.4 + c.a * 70.0 + k * 2.0) * 22.0 * loose;
+      if (shape <= 0.0) return p;
+      float z = 7400.0 * pow(clamp(j, 0.0, 1.0), 2.3) - 860.0;
+      float th = fract(c.a * 91.7) * 6.2832 + z * 0.00011;
+      float r = tube * (1.12 + 1.5 * fract(c.a * 37.3)) * (1.0 + 0.1 * sin((z + travel) * 0.0021 + c.a * 60.0));
+      vec3 q = vec3(vec2(cos(th), sin(th)) * r + bend(z), z);
+      return mix(p, q, shape);
     }
     void main() {
       vec3 here = look(curve(a.x));
       vec2 way = look(curve(a.x + 0.012)).xy - look(curve(a.x - 0.012)).xy;
       vec2 n = normalize(vec2(-way.y, way.x) + 0.0001);
-      vec2 p = here.xy + n * a.y * wide * here.z;
-      t = a.x; side = a.y; near = here.z; tone = c;
-      gl_Position = vec4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
+      t = a.x; side = a.y; near = min(here.z, 1.7); tone = c;
+      gl_Position = clip(here.xy + n * a.y * wide * min(here.z, 2.2));
     }`;
   const FRAG = `
-    precision highp float;
+    ${VEIL}
     varying float t; varying float side; varying float near; varying vec4 tone;
-    uniform float time; uniform float grow; uniform float dark;
+    uniform float flow; uniform float grow; uniform float power; uniform float warp; uniform vec4 tint; uniform float shape;
     void main() {
       float d = abs(side);
       float core = smoothstep(0.34, 0.05, d);
       float glow = exp(-d * d * 7.0) - 0.001;
-      float run = fract(t * 0.9 - time * (0.05 + tone.a * 0.07) + tone.a * 17.0);
-      float pulse = pow(run, 14.0) * smoothstep(1.0, 0.985, run);
+      float run = fract(t * 0.9 - flow * (0.05 + tone.a * 0.07) + tone.a * 17.0);
+      float pulse = pow(run, mix(14.0, 2.2, warp)) * smoothstep(1.0, 0.985, run);
       float shown = smoothstep(0.0, 0.08, grow * 1.1 - t);
-      float depth = clamp(near * near * 0.8, 0.12, 1.25);
-      float a = (core * (0.17 + 0.07 * t) + glow * 0.05 + (core * 0.62 + glow * 0.34) * pulse) * depth * shown * smoothstep(0.0, 0.05, t);
-      vec3 col = mix(tone.rgb, vec3(1.0), dark * pulse * core * 0.7);
-      if (dark < 0.5) { col *= 0.6; a *= 0.85; }
-      gl_FragColor = vec4(col * a, a * (1.0 - dark));
+      float depth = clamp(near * near * 0.8, mix(0.12, 0.05, shape), 1.25);
+      float a = (core * (0.17 + 0.07 * t) + glow * 0.05 + (core * 0.62 + glow * 0.34) * pulse) * depth * shown * smoothstep(0.0, 0.05, t) * (1.0 - shape * smoothstep(0.93, 1.0, t)) * power * clear();
+      vec3 col = mix(mix(tone.rgb, tint.rgb, tint.a), vec3(1.0), dark * pulse * core * 0.7);
+      gl_FragColor = lit(col, a);
+    }`;
+  // The five layers: each one has its own pattern.
+  const GATEV = `
+    attribute vec2 a; uniform vec3 spot; uniform float rad; varying vec2 q; ${SPACE}
+    void main() { q = a * 1.12; vec3 h = look(vec3(spot.xy + bend(spot.z) + q * rad, spot.z)); gl_Position = clip(h.xy); }`;
+  const GATEF = `
+    ${VEIL}
+    varying vec2 q; uniform float kind; uniform float alpha; uniform float edge; uniform float clock; uniform float hot;
+    float line(float d, float w) { return smoothstep(w + edge, w * 0.4, abs(d)); }
+    float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float seg(vec2 p, vec2 a, vec2 b) { vec2 v = b - a; return length(p - a - v * clamp(dot(p - a, v) / dot(v, v), 0.0, 1.0)); }
+    void main() {
+      float r = length(q), th = atan(q.y, q.x), f = 0.0;
+      float rim = line(r - 1.0, 0.009) + exp(-abs(r - 1.0) * 24.0) * 0.32;
+      float tick = line(r - 0.94, 0.02) * step(0.82, fract(th * 11.459 + clock * 0.4)) * 0.6;
+      float in1 = smoothstep(0.9, 0.88, r);
+      if (kind < 0.5) f = line(fract(r * 5.0 + clock * 0.3) - 0.5, 0.05) * (0.25 + r * 0.6);
+      else if (kind < 1.5) {
+        vec2 g = q * vec2(3.4, 6.2); g.x += 0.5 * mod(floor(g.y), 2.0);
+        vec2 id = floor(g), e = abs(fract(g) - 0.5);
+        float open = step(dice(id), 0.14);
+        float brick = smoothstep(0.47, 0.44, e.x) * smoothstep(0.43, 0.38, e.y);
+        float rimb = brick - smoothstep(0.44, 0.41, e.x) * smoothstep(0.37, 0.32, e.y);
+        f = mix(brick * (0.13 + 0.12 * dice(id + floor(clock * 0.7))) + rimb * 0.35, rimb * 0.9, open);
+      } else if (kind < 2.5) {
+        vec2 g = fract(q * 9.0) - 0.5;
+        float sw = fract(th / 6.2832 - clock * 0.14);
+        f = smoothstep(0.17, 0.08, length(g)) * (0.22 + pow(sw, 5.0)) + pow(sw, 9.0) * 0.16 + line(r - 0.45, 0.006) * 0.4;
+      } else if (kind < 3.5) {
+        float row = floor(q.y * 8.0), col = q.x * 6.0 + dice(vec2(row, 3.0)) * 9.0;
+        float word = step(dice(vec2(floor(col), row)), 0.72) * smoothstep(0.46, 0.4, abs(fract(col) - 0.5)) * smoothstep(0.2, 0.14, abs(fract(q.y * 8.0) - 0.5));
+        float scan = fract(clock * 0.16) * 2.4 - 1.2;
+        f = word * (0.26 + 0.9 * exp(-abs(q.y - scan) * 7.0)) + line(q.y - scan, 0.006) * 0.9;
+      } else {
+        f = line(length(q) - 0.14, 0.012);
+        for (int i = 0; i < 3; i++) {
+          float y = float(i) * 0.5 - 0.5; vec2 e = vec2(0.52, y), m = vec2(0.26, y);
+          float d = min(seg(q, vec2(0.14, 0.0), m), seg(q, m, e - vec2(0.12, 0.0)));
+          f += smoothstep(0.012 + edge, 0.004, d) * 0.8 + line(max(abs(q.x - e.x), abs(q.y - y)) - 0.12, 0.01);
+          f += smoothstep(0.05, 0.0, length(q - mix(vec2(0.14, 0.0), e, fract(clock * 0.5 + float(i) * 0.33))));
+        }
+        f += smoothstep(0.012 + edge, 0.004, seg(q, vec2(-0.88, 0.0), vec2(-0.14, 0.0))) * 0.8;
+      }
+      float glass = in1 * 0.045;
+      vec3 col = mix(vec3(0.45, 0.96, 0.94), vec3(1.0, 0.37, 0.68), hot * in1 * 0.12);
+      gl_FragColor = lit(col, (rim + tick + f * in1 * 0.8 + glass) * alpha * clear());
+    }`;
+  // Traffic in the tunnel. A hostile packet ends at the layer that catches it, so every layer leaves fewer of them.
+  const BITV = `
+    attribute vec4 s; uniform float cam; uniform float gap; uniform float alpha; uniform float dens; varying float evil; varying float sight; varying float burst; ${SPACE}
+    void main() {
+      evil = step(s.w, 3.5);
+      float from = -3600.0, end = evil > 0.5 ? s.w * gap + 700.0 : 5.0 * gap + 4200.0;
+      float k = fract(s.x + time * (620.0 + 420.0 * fract(s.x * 31.0)) / (end - from));
+      float z = mix(from, end, k) - cam;
+      burst = evil * smoothstep(0.988, 1.0, k);
+      vec3 h = look(vec3(vec2(cos(s.y), sin(s.y)) * s.z * tube + bend(z), z));
+      sight = alpha * smoothstep(6200.0, 2400.0, z) * smoothstep(-820.0, -420.0, z) * (1.0 - smoothstep(0.996, 1.0, k) * evil);
+      gl_Position = clip(h.xy);
+      gl_PointSize = clamp(30.0 * h.z * (1.0 + burst * 2.4), 3.0, 70.0) * dens;
+      if (sight <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    }`;
+  const BITF = `
+    ${VEIL}
+    varying float evil; varying float sight; varying float burst;
+    void main() {
+      vec2 p = gl_PointCoord - 0.5;
+      float d = evil > 0.5 ? (abs(p.x) + abs(p.y)) * 0.86 : length(p);
+      float a = (smoothstep(0.16, 0.1, d) + exp(-d * d * 26.0) * 0.42 - 0.001) * smoothstep(0.5, 0.38, length(p));
+      vec3 col = evil > 0.5 ? vec3(1.0, 0.37, 0.68) : mix(vec3(0.5, 1.0, 0.97), vec3(1.0), smoothstep(0.1, 0.0, d) * dark);
+      gl_FragColor = lit(col, a * sight * clear());
     }`;
   const glc = $('#gl');
   const gl = glc.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
   const GL = { load: 1, slow: 0, sharp: 1 };
-  function glInit() {
-    const part = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  function glMake(vs, fs) {
+    const part = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
     const pr = gl.createProgram();
-    gl.attachShader(pr, part(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(pr, part(gl.FRAGMENT_SHADER, FRAG));
+    gl.attachShader(pr, part(gl.VERTEX_SHADER, vs));
+    gl.attachShader(pr, part(gl.FRAGMENT_SHADER, fs));
     gl.linkProgram(pr);
-    GL.ok = gl.getProgramParameter(pr, gl.LINK_STATUS);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    const u = {};
+    for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(pr, i).name; u[n] = gl.getUniformLocation(pr, n); }
+    return { pr, u, at: (n) => gl.getAttribLocation(pr, n) };
+  }
+  function glBind(prog, buf, list, stride) {
+    gl.useProgram(prog.pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    let off = 0;
+    list.forEach(([k, n]) => { const l = prog.at(k); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, stride, off); } off += n * 4; });
+  }
+  function glInit() {
+    GL.fibre = glMake(VERT, FRAG); GL.gate = glMake(GATEV, GATEF); GL.bit = glMake(BITV, BITF);
+    GL.ok = !!(GL.fibre && GL.gate && GL.bit);
     if (!GL.ok) return;
-    gl.useProgram(pr);
-    GL.u = Object.fromEntries(['size', 'mid', 'rot', 'time', 'wide', 'grow', 'dark'].map((k) => [k, gl.getUniformLocation(pr, k)]));
-    GL.vb = gl.createBuffer();
-    GL.ib = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, GL.vb);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GL.ib);
-    let at = 0;
-    [['a', 2], ['p0', 3], ['p1', 3], ['p2', 3], ['p3', 3], ['c', 4]].forEach(([k, n]) => {
-      const l = gl.getAttribLocation(pr, k);
-      gl.enableVertexAttribArray(l);
-      gl.vertexAttribPointer(l, n, gl.FLOAT, false, 72, at);
-      at += n * 4;
-    });
+    GL.vb = gl.createBuffer(); GL.ib = gl.createBuffer(); GL.qb = gl.createBuffer(); GL.pb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, GL.qb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const roll = dice(77);
+    const bits = [];
+    for (let i = 0; i < 330; i++) bits.push(roll(0, 1), roll(0, 6.283), 0.1 + 0.72 * Math.sqrt(roll(0, 1)), i < 200 ? i % 4 : 9);
+    gl.bindBuffer(gl.ARRAY_BUFFER, GL.pb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bits), gl.STATIC_DRAW);
     gl.enable(gl.BLEND);
   }
   if (gl) {
@@ -242,25 +338,94 @@
       for (let i = 0; i <= S; i++) for (const s of [-1, 1]) { v.set([i / S, s, ...f.b.flat(), ...f.c, f.seed], o); o += 18; }
       for (let i = 0; i < S; i++) { const b = (n * (S + 1) + i) * 2; ix.set([b, b + 1, b + 2, b + 1, b + 3, b + 2], q); q += 6; }
     });
+    gl.bindBuffer(gl.ARRAY_BUFFER, GL.vb);
     gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GL.ib);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
     GL.n = ix.length;
+  }
+  // Where the camera is: the portrait, the journey below it, or inside a section.
+  const GAP = 2600;
+  const LIGHT = { projects: [1, .85, .12], experience: [.42, .55, 1], education: [.24, .86, .55], vendors: [1, .55, .24], tools: [.73, .88, .29], certificates: [.94, .27, .62], contact: [1, .66, .79], lab: [.21, .8, .78] };
+  const cam = { nav: 0, flow: 4, warp: 0, dir: 1, rest: 0, tint: [.21, .8, .78], w: 1, h: 1, hops: null };
+  const path = $('#path');
+  const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const mix = (a, b, k) => a + (b - a) * k;
+  function aim() {
+    const y = shown ? 0 : scrollY;
+    const wide = cam.w > 900;
+    const away = cam.hops ? smooth(0.04, 0.9, (y - (cam.hops.top - cam.h)) / cam.h) : 0;
+    const go = smooth(0, 1, cam.nav);
+    const s = { shape: Math.max(away, go), away, go };
+    s.p = cam.hops ? (y + cam.h * (wide ? 0.5 : 0.62) - cam.hops.first) / cam.hops.step : -9;
+    s.mid = [mix(mix(N.cx, cam.w * (wide ? 0.7 : 0.5), away), cam.w * (wide ? 0.82 : 0.75), go), mix(mix(N.top + N.cy - y, cam.h * (wide ? 0.5 : 0.31), away), cam.h * 0.16, go)];
+    s.size = wide ? Math.min(cam.w * 0.215, cam.h * 0.37) / 0.588 : Math.min(cam.w * 0.4, cam.h * 0.25) / 0.588;
+    const low = 0.14 + 0.5 * (1 - Math.abs(2 * away - 1));
+    s.hush = mix(low, 1, go);
+    s.veil = wide ? [1, 0, 0.4, 0.62] : away > 0.5 ? [0, -1, -0.66, -0.5] : [0, 1, (N.top + N.cy - N.r * 1.5 - y) / cam.h, (N.top + N.cy - N.r * 0.8 - y) / cam.h];
+    s.power = mix(mix(1, 2.6, away), 0.3, go) + cam.warp * 1.1;
+    return s;
   }
   function glPaint() {
     if (!GL.ok || !GL.n) return;
     const dark = isDark() ? 1 : 0;
+    const s = aim();
+    net.style.opacity = Math.max(0, 1 - s.away * 5);
     gl.viewport(0, 0, glc.width, glc.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ONE, dark ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform2f(GL.u.size, N.w, N.h);
-    gl.uniform2f(GL.u.mid, N.cx, N.cy);
-    gl.uniform2f(GL.u.rot, N.rx, N.ry);
-    gl.uniform1f(GL.u.time, N.time);
-    gl.uniform1f(GL.u.wide, 6.5);
-    gl.uniform1f(GL.u.grow, N.grow);
-    gl.uniform1f(GL.u.dark, dark);
+    const travel = cam.flow * 420 + s.p * GAP;
+    const common = (u) => {
+      gl.uniform2f(u.size, cam.w, cam.h);
+      gl.uniform2f(u.mid, s.mid[0], s.mid[1]);
+      gl.uniform2f(u.rot, N.rx * (1 - s.shape * 0.7), N.ry * (1 - s.shape * 0.7));
+      gl.uniform1f(u.time, N.time);
+      gl.uniform1f(u.travel, travel);
+      gl.uniform1f(u.tube, s.size);
+      gl.uniform4f(u.veil, ...s.veil);
+      gl.uniform1f(u.hush, s.hush);
+      gl.uniform2f(u.pix, glc.width, glc.height);
+      gl.uniform1f(u.dark, dark);
+    };
+    glBind(GL.fibre, GL.vb, [['a', 2], ['p0', 3], ['p1', 3], ['p2', 3], ['p3', 3], ['c', 4]], 72);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GL.ib);
+    let u = GL.fibre.u;
+    common(u);
+    gl.uniform1f(u.wide, 6.5);
+    gl.uniform1f(u.shape, s.shape);
+    gl.uniform1f(u.flow, cam.flow + s.p * 2.2 * s.away);
+    gl.uniform1f(u.grow, N.grow);
+    gl.uniform1f(u.power, s.power);
+    gl.uniform1f(u.warp, Math.min(1, cam.warp));
+    gl.uniform4f(u.tint, ...cam.tint, s.go * 0.8);
     gl.drawElements(gl.TRIANGLES, Math.floor(GL.n * GL.load / 6) * 6, gl.UNSIGNED_SHORT, 0);
+    const there = smooth(0.35, 0.95, s.away) * (1 - s.go);
+    if (there <= 0 || still.matches) return;
+    glBind(GL.gate, GL.qb, [['a', 2]], 8);
+    u = GL.gate.u;
+    common(u);
+    gl.uniform1f(u.clock, N.time);
+    for (let i = 4; i >= 0; i--) {
+      const z = (i - s.p) * GAP + 700;
+      if (z < -700 || z > 7000) continue;
+      const f = DEPTH / (DEPTH + z);
+      gl.uniform3f(u.spot, 0, 0, z);
+      gl.uniform1f(u.rad, s.size);
+      gl.uniform1f(u.kind, i);
+      gl.uniform1f(u.hot, i < 4 ? 0.5 + 0.5 * Math.sin(N.time * 2.4 + i) : 0);
+      gl.uniform1f(u.edge, 1.4 / Math.max(30, s.size * f));
+      gl.uniform1f(u.alpha, there * smooth(-650, 100, z) * smooth(7000, 3600, z) * mix(0.42, 1, smooth(2600, 900, z)));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    glBind(GL.bit, GL.pb, [['s', 4]], 16);
+    u = GL.bit.u;
+    common(u);
+    gl.uniform1f(u.cam, s.p * GAP);
+    gl.uniform1f(u.gap, GAP);
+    gl.uniform1f(u.alpha, there);
+    gl.uniform1f(u.dens, glc.width / cam.w);
+    gl.drawArrays(gl.POINTS, 0, 330);
   }
   // Fixed seed: the same bundle every visit.
   function dice(seed) { let s = seed; return (a, b) => { s = (s * 16807) % 2147483647; return a + (b - a) * (s / 2147483647); }; }
@@ -300,6 +465,14 @@
     p[2] += Math.cos(N.time * 0.4 + r.seed * 70 + k * 2) * 22 * loose;
     return look3(p);
   };
+  function sizeWorld() {
+    cam.w = glc.clientWidth || innerWidth; cam.h = glc.clientHeight || innerHeight;
+    const sharp = Math.min(devicePixelRatio || 1, 1.6) * GL.sharp;
+    const w = Math.round(cam.w * sharp), h = Math.round(cam.h * sharp);
+    if (glc.width !== w || glc.height !== h) { glc.width = w; glc.height = h; }
+    const hops = all('.hop', path).map((n) => n.getBoundingClientRect());
+    if (hops[0] && hops[0].height) cam.hops = { top: path.getBoundingClientRect().top + scrollY, first: hops[0].top + hops[0].height / 2 + scrollY, step: (hops[4].top - hops[0].top) / 4 };
+  }
   function buildNet() {
     const H = home.getBoundingClientRect();
     if (!H.width) return;
@@ -308,11 +481,11 @@
     const narrow = innerWidth <= 900;
     const dpr = Math.min(2, devicePixelRatio || 1);
     N.w = H.width; N.h = floor;
-    net.style.height = glc.style.height = floor + 'px';
+    net.style.height = floor + 'px';
+    N.top = H.top + scrollY;
     net.width = Math.round(N.w * dpr); net.height = Math.round(floor * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const sharp = Math.min(dpr, 1.6) * GL.sharp;
-    glc.width = Math.round(N.w * sharp); glc.height = Math.round(floor * sharp);
+    sizeWorld();
     N.cx = P.left + P.width / 2 - H.left; N.cy = P.top + P.height / 2 - H.top; N.r = P.width / 2;
     N.packets = []; N.bursts = [];
     const roll = dice(20261);
@@ -378,6 +551,7 @@
   }
   function paint() {
     glPaint();
+    if (shown || scrollY > N.top + N.h) return;
     const K = inks();
     const dark = isDark();
     ctx.globalAlpha = 1;
@@ -435,7 +609,7 @@
   }
   function tick(now) {
     loop = 0;
-    if (!moving || shown || document.hidden) return;
+    if (!moving || document.hidden) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     N.time += dt;
@@ -443,14 +617,27 @@
     GL.slow = dt > 0.03 ? GL.slow + 1 : Math.max(0, GL.slow - 1);
     if (GL.slow > 45 && GL.load > 0.4) {
       GL.slow = 0;
-      if (GL.sharp > 0.7) { GL.sharp = 0.65; const s = Math.min(devicePixelRatio || 1, 1.6) * GL.sharp; glc.width = Math.round(N.w * s); glc.height = Math.round(N.h * s); } else GL.load *= 0.6;
+      if (GL.sharp > 0.7) { GL.sharp = 0.65; sizeWorld(); } else GL.load *= 0.6;
     }
     N.grow = Math.min(1, N.grow + dt / 1.5);
+    const to = shown ? 1 : 0;
+    cam.nav = to > cam.nav ? Math.min(to, cam.nav + dt / 0.75) : Math.max(to, cam.nav - dt / 0.75);
+    cam.warp *= Math.exp(-dt * 3.1);
+    // Inside a section the light coasts to a stop, so nothing moves while people read.
+    cam.rest = shown ? Math.max(0, cam.rest - dt / 4) : 1;
+    cam.flow += dt * ((shown ? cam.rest : 1) + cam.warp * 11 * cam.dir);
+    if (shown) {
+      const c = LIGHT[shown] || LIGHT.lab;
+      cam.tint = cam.tint.map((v, i) => v + (c[i] - v) * Math.min(1, dt * 7));
+      glPaint();
+      if (cam.rest > 0 || cam.nav < 1) loop = requestAnimationFrame(tick);
+      return;
+    }
     // The space turns a little towards the cursor, or drifts by itself on touch screens.
     const aim = mouse.x > -900 && !touch ? [(mouse.x - N.cx) / N.w * 0.34, (mouse.y - N.cy) / N.h * -0.2] : [Math.sin(N.time * 0.22) * 0.13, Math.cos(N.time * 0.17) * 0.07];
     N.rx += (aim[0] - N.rx) * Math.min(1, dt * 2.6);
     N.ry += (aim[1] - N.ry) * Math.min(1, dt * 2.6);
-    step(dt);
+    if (scrollY < N.top + N.h) step(dt);
     paint();
     loop = requestAnimationFrame(tick);
   }
@@ -484,6 +671,24 @@
   $('#tally').hidden = false;
   tally();
   document.addEventListener('visibilitychange', wake);
+  addEventListener('scroll', () => { if (!moving && !shown) paint(); }, { passive: true });
+  addEventListener('resize', () => { sizeWorld(); if (!loop) paint(); });
+  $('#follow').addEventListener('click', (e) => {
+    e.preventDefault();
+    path.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
+    path.querySelector('h2').focus({ preventScroll: true });
+  });
+  // Steps light up as the camera reaches their layer.
+  const hopSeen = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('near', e.isIntersecting)), { rootMargin: '-28% 0px -28% 0px' });
+  all('.hop', path).forEach((n) => hopSeen.observe(n));
+  // Enter or leave a section: a burst of speed through the fibre.
+  function fly(dir) {
+    cam.dir = dir; cam.rest = 1;
+    if (moving && !still.matches) { cam.warp = 1; wake(); return; }
+    cam.nav = shown ? 1 : 0;
+    if (shown) cam.tint = [...LIGHT[shown]];
+    paint();
+  }
   // Now and then a pulse runs down one of the menu cables.
   setInterval(() => {
     if (!moving || shown || document.hidden || $('.cable.live')) return;
@@ -494,7 +699,8 @@
   const netRO = new ResizeObserver(buildNet);
   netRO.observe(home);
   netRO.observe($('.who'));
-  tb.addEventListener('click', paint);
+  netRO.observe(path);
+  tb.addEventListener('click', () => paint());
   document.fonts.ready.then(buildNet);
 
   /* ---------- Views ---------- */
@@ -503,8 +709,33 @@
   const baseTitle = document.title;
   let origin = null;
   let leaving = false;
-  const lead = svg('svg', { id: 'lead', 'aria-hidden': 'true' });
-  home.append(lead);
+  let homeY = 0;
+  let toTop = false;
+  const exits = new Map();
+  // The old screen stays on top for a moment and passes the camera, while the new one comes up behind it.
+  function passBy(n, cls, rect, frames, ms, at) {
+    if (exits.has(n)) exits.get(n).cancel();
+    n.classList.add(cls);
+    n.style.top = rect.top + 'px';
+    n.style.transformOrigin = at;
+    const a = n.animate(frames, { duration: ms, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+    exits.set(n, a);
+    const end = () => {
+      if (exits.get(n) !== a) return;
+      exits.delete(n);
+      n.classList.remove(cls);
+      n.style.top = n.style.transformOrigin = '';
+      a.cancel();
+    };
+    a.finished.then(end, end);
+  }
+  function clearExit(n, cls) {
+    const a = exits.get(n);
+    exits.delete(n);
+    if (a) a.cancel();
+    n.classList.remove(cls);
+    n.style.top = n.style.transformOrigin = '';
+  }
   function route() {
     const id = location.hash.slice(1);
     const next = names.includes(id) ? id : '';
@@ -512,70 +743,52 @@
     const first = shown === undefined;
     const fromHome = shown === '';
     const prev = shown ? document.getElementById(shown) : null;
-    const nearTop = scrollY < 160;
-    const homeTop = home.getBoundingClientRect().top;
+    const calm = first || still.matches;
+    const old = prev || home;
+    const rect = old.getBoundingClientRect();
+    if (fromHome) homeY = scrollY;
     shown = next;
     all('.links a').forEach((a) => (a.hash === '#' + next ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-    views.forEach((v) => { v.classList.toggle('open', v.id === next); v.classList.remove('reveal'); });
-    home.classList.remove('under');
+    views.forEach((v) => v.classList.toggle('open', v.id === next));
+    const eye = '50% ' + (innerHeight * 0.4 - rect.top) + 'px';
     if (!next) {
       delete document.body.dataset.view;
       document.body.classList.remove('piped');
       document.title = baseTitle;
-      scrollTo(0, 0);
-      layCables();
-      if (prev && nearTop && !still.matches) {
-        const far = home.getBoundingClientRect().height;
-        const o = { duration: 620, easing: 'cubic-bezier(.6,0,.2,1)' };
-        prev.classList.add('open', 'reveal');
-        home.animate([{ transform: 'translateY(' + -Math.min(far, innerHeight) + 'px)' }, { transform: 'none' }], o);
-        prev.animate([{ transform: 'none' }, { transform: 'translateY(100vh)' }], o).finished.catch(() => {}).then(() => {
-          prev.classList.remove('reveal');
-          if (shown !== prev.id) prev.classList.remove('open');
-        });
+      clearExit(home, 'under');
+      if (prev && !calm) {
+        passBy(prev, 'gone', rect, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], 300, eye);
+        home.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, delay: 200, fill: 'backwards' });
       }
+      scrollTo(0, toTop ? 0 : homeY);
+      toTop = false;
+      layCables();
+      if (cam.w) sizeWorld();
+      fly(-0.6);
       wake();
       if (!first) $('h1').focus({ preventScroll: true });
       return;
     }
     const v = document.getElementById(next);
+    clearExit(v, 'gone');
     document.body.dataset.view = next;
     document.body.classList.toggle('piped', v.classList.contains('piped'));
     document.title = v.querySelector('h2').textContent + ' | Sectio Fatkhul';
     const cur = $('.links [aria-current]');
     const strip = $('.links');
     strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + cur.offsetWidth / 2;
-    if (fromHome && origin && !still.matches) {
-      // The screen follows the cable down: home slides up, the section rises right behind it.
-      home.classList.add('under');
-      home.style.top = homeTop + 'px';
-      document.body.classList.add('arriving');
-      v.classList.add('reveal');
-      const top = v.getBoundingClientRect().top;
-      const floor = home.getBoundingClientRect().bottom;
-      const far = Math.floor(floor > innerHeight * 1.3 ? innerHeight : floor) - top - 1;
-      const o = { duration: 760, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'both' };
-      const up = home.animate([{ transform: 'none' }, { transform: 'translateY(' + -far + 'px)' }], o);
-      const rise = v.animate([{ transform: 'translateY(' + far + 'px)' }, { transform: 'none' }], o);
-      if (v.classList.contains('piped')) drawIn(v, 300);
-      rise.finished.catch(() => {}).then(() => {
-        up.cancel();
-        rise.cancel();
-        document.body.classList.remove('arriving');
-        lead.replaceChildren();
-        v.classList.remove('reveal');
-        home.classList.remove('under');
-        home.style.top = '';
-        if (shown !== next) return;
-        scrollTo(0, 0);
-        drawMap();
-      });
-    } else {
-      scrollTo(0, 0);
-      if (v.classList.contains('piped') && !first && !still.matches) drawIn(v, 0);
+    scrollTo(0, 0);
+    if (!first) v.querySelector('h2').focus({ preventScroll: true });
+    if (calm) { if (cam.w) fly(1); } else {
+      const lag = fromHome ? 400 : 200;
+      if (fromHome && origin) passBy(home, 'under', rect, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'scale(1.25)', offset: 0.4 }, { opacity: 0, transform: 'scale(2)', offset: 0.85 }, { opacity: 0, transform: 'scale(2.2)' }], 480, (origin[0] - rect.left) + 'px ' + (origin[1] - rect.top) + 'px');
+      else if (prev) passBy(prev, 'gone', rect, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.16)' }], 260, eye);
+      fly(1);
+      // Only a shift and a fade here: the cables measure their boxes while this runs.
+      v.animate([{ opacity: 0, transform: 'translateY(46px)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: lag, easing: 'cubic-bezier(.15,.7,.2,1)', fill: 'backwards' });
+      if (v.classList.contains('piped')) drawIn(v, lag + 60);
     }
     origin = null;
-    if (!first) v.querySelector('h2').focus({ preventScroll: true });
     drawMap();
   }
   ports.forEach((p) => p.addEventListener('click', (e) => {
@@ -588,29 +801,14 @@
     const g = cableOf[p.hash.slice(1)];
     g.classList.add('live');
     p.classList.add('go');
-    const wide = innerWidth > 900 && !still.matches;
-    if (wide) {
-      const H = home.getBoundingClientRect();
-      const col = p.getBoundingClientRect();
-      const spot = col.left - H.left;
-      const pad = ports[0].getBoundingClientRect().left - H.left;
-      const X = pad + 20;
-      const side = p === ports[0] ? X : spot + 6;
-      const y = origin[1] - H.top;
-      const pts = p === ports[0] ? [[origin[0] - H.left, y], [X, y], [X, H.height + 2]]
-        : [[origin[0] - H.left, y], [side, y], [side, H.height - 12], [X, H.height - 12], [X, H.height + 2]];
-      const d = run(pts, 14);
-      const w = svg('g', { class: 'wire', 'data-k': p.hash.slice(1) }, svg('path', { class: 'case', d }), svg('path', { class: 'core', d }));
-      lead.replaceChildren(w);
-      grow(all('path', w), 360, 60);
-    }
     setTimeout(() => {
       g.classList.remove('live');
       p.classList.remove('go');
       leaving = false;
       location.hash = p.hash;
-    }, still.matches ? 0 : wide ? 380 : 220);
+    }, still.matches ? 0 : 260);
   }));
+  $('.me').addEventListener('click', () => { toTop = true; });
   addEventListener('hashchange', route);
 
   /* ---------- Pick one, see one ---------- */
@@ -1218,7 +1416,7 @@
 
   addEventListener('keydown', (e) => {
     if (cli.open || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape' && shown) location.hash = 'home';
+    if (e.key === 'Escape' && shown) { toTop = true; location.hash = 'home'; }
     if (e.key === '/') { e.preventDefault(); openCli(); }
   });
 

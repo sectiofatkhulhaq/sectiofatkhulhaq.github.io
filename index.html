@@ -17,9 +17,9 @@
 <meta name="theme-color" content="#05131b">
 <meta property="og:image:alt" content="Portrait of Sectio with cables running to the sections of the site">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Sectio Fatkhul Amrulloh Haq", "jobTitle": "Senior Network Security Engineer", "url": "https://sectiofatkhulhaq.github.io/", "image": "https://sectiofatkhulhaq.github.io/assets/share.jpg", "address": {"@type": "PostalAddress", "addressLocality": "Depok", "addressCountry": "ID"}, "knowsAbout": ["Network security", "Firewall", "Web application firewall", "Load balancing", "DDoS protection"], "sameAs": ["https://www.linkedin.com/in/sectiofatkhul", "https://github.com/sectiofatkhulhaq"]}</script>
-<link rel="icon" href="assets/favicon-96.png" type="image/png" sizes="96x96">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/favicon-96.png?v=3" type="image/png" sizes="96x96">
+<link rel="icon" href="assets/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
 <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
@@ -28,6 +28,7 @@
 <script src="assets/lab.js" defer></script>
 </head>
 <body>
+<canvas id="gl" aria-hidden="true"></canvas>
 <header class="bar">
   <a class="me" href="#home" aria-label="Sectio, home"><img src="assets/face.jpg" width="40" height="40" alt=""><span>Sectio</span></a>
   <nav class="links" aria-label="Sections">
@@ -49,13 +50,13 @@
 
 <main>
 <section class="home" id="home">
-  <canvas id="gl" aria-hidden="true"></canvas>
   <canvas id="net" aria-hidden="true"></canvas>
   <div class="hello">
     <h1 tabindex="-1">Sectio Fatkhul Amrulloh Haq</h1>
     <p class="role">Senior network security engineer</p>
     <p class="sum lead">I implement, manage and advise on network security for organizations that cannot afford downtime or a breach.</p>
     <p class="sum">My experience comes from large, demanding environments, including national banking and government. I can help you find the right solution, put it into production and keep it running.</p>
+    <p class="start"><a class="cta" id="follow" href="#path">Follow a request through the network</a></p>
   </div>
   <div class="photo"><div class="who"><img class="formal" src="assets/sectio.webp" width="704" height="916" alt="Portrait of Sectio in a dark suit and tie"></div></div>
   <svg id="cables" aria-hidden="true"></svg>
@@ -69,6 +70,16 @@
     <a class="port" href="#contact"><i class="jack"></i><b>Contact</b><span>Discuss a role or project</span></a>
     <a class="port" href="#lab"><i class="jack"></i><b>Lab</b><span>Interactive security challenges</span></a>
   </nav>
+</section>
+
+<section id="path" aria-labelledby="path-h">
+  <div class="scene-open"><h2 id="path-h" tabindex="-1">One request, five layers</h2><p>Behind a bank or a government service, a request passes layers like these in milliseconds. Scroll to travel with it. Pink is hostile, aqua is a real visitor.</p></div>
+  <article class="hop"><div><h3>DDoS protection</h3><p>Floods of fake traffic try to fill the line until real visitors cannot get in. This layer drops the flood and keeps the line open.</p><p class="mine"><b>What I work with</b>NETSCOUT Arbor, operated as part of 24/7 monitoring for banking clients.</p></div></article>
+  <article class="hop"><div><h3>Firewall</h3><p>Only the services that are meant to be public stay reachable. Everything else is denied and logged.</p><p class="mine"><b>What I work with</b>Palo Alto, Fortinet and Check Point. Design, migration, rule tuning and upgrades.</p></div></article>
+  <article class="hop"><div><h3>Intrusion prevention</h3><p>Some attacks hide inside traffic that is allowed. This layer recognises known exploits and cuts them off.</p><p class="mine"><b>What I work with</b>TippingPoint and Trellix. Signature tuning and incident analysis.</p></div></article>
+  <article class="hop"><div><h3>Web application firewall</h3><p>It reads every web request the way the application would, and stops the ones that carry an attack such as SQL injection.</p><p class="mine"><b>What I work with</b>F5 Advanced WAF and Imperva. Implementation, policy tuning and reports.</p></div></article>
+  <article class="hop"><div><h3>Load balancer</h3><p>Clean requests are shared across healthy servers. If one fails, visitors never notice.</p><p class="mine"><b>What I work with</b>F5 BIG-IP. Load balancing was part of my managed service work for a national bank.</p></div></article>
+  <div class="scene-end"><h2>Only real visitors are left</h2><p>I implement, manage and advise on every one of these layers.</p><p class="start"><a class="cta" href="#projects">See my projects</a><a class="cta two" href="#lab">Try it in the lab</a><a class="cta two" href="#contact">Contact me</a></p></div>
 </section>
 
 <section class="view piped" id="projects">
