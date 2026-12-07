@@ -26,8 +26,7 @@
 
   /* ---------- Theme ---------- */
   const tb = $('#theme');
-  const sys = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : sys.matches);
+  const isDark = () => root.dataset.theme !== 'light';
   const label = () => { tb.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
   function setTheme(t) {
     root.dataset.theme = t;
@@ -35,7 +34,6 @@
     label();
   }
   tb.addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'));
-  sys.addEventListener('change', label);
   tb.hidden = false;
   label();
 
@@ -137,83 +135,206 @@
     });
   }
 
-  /* ---------- Home background: traffic heading for the portrait ---------- */
+  /* ---------- Home background: glass fibres carrying traffic to the portrait ---------- */
+  // Two layers share one 3D space. WebGL draws the fibres. A 2D canvas draws the packets, the shield and the cursor.
   // Clean packets pass the shield. Hostile ones stop at it, or at the visitor's cursor.
   const net = $('#net');
   const ctx = net.getContext('2d');
   const tallyText = $('#tally-t');
   const motionBtns = all('.motion');
   const touch = matchMedia('(hover: none)').matches;
-  const N = { w: 0, h: 0, routes: [], packets: [], bursts: [], hits: [], cx: 0, cy: 0, r: 0, quiet: [], spin: 0 };
+  const N = { w: 0, h: 0, routes: [], packets: [], bursts: [], hits: [], cx: 0, cy: 0, r: 0, quiet: [], spin: 0, time: 4, rx: 0, ry: 0, grow: still.matches ? 1 : 0 };
   const mouse = { x: -999, y: -999, r: touch ? 70 : 66, on: false };
+  const DEPTH = 1000;
   let blocked = 0;
   let moving = !still.matches;
   let loop = 0;
   let last = 0;
   let spawnIn = 0;
   const inks = () => (isDark()
-    ? { line: '#1a4651', dot: '#2b6773', good: ['#35cbc6', '#ffd91f', '#6f93ff'], bad: '#ff5fae', ring: '#35cbc6' }
-    : { line: '#d5e6e8', dot: '#a9c8cc', good: ['#0fa39e', '#e0a800', '#3f68f0'], bad: '#d4278f', ring: '#0fa39e' });
+    ? { good: ['#5ff0ea', '#ffe04a', '#8ea9ff'], bad: '#ff5fae', ring: '#8ff5f0', line: '#1a4651' }
+    : { good: ['#0b8f8a', '#c98a00', '#3f68f0'], bad: '#d4278f', ring: '#0b8f8a', line: '#c3d9de' });
+  const JACKETS = [[.42, .95, .93], [.42, .95, .93], [.62, .9, 1], [.35, .75, .95], [1, .85, .12], [.42, .55, 1], [.24, .86, .55], [1, .55, .24], [.94, .27, .62]];
 
+  const VERT = `
+    attribute vec2 a; attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3; attribute vec4 c;
+    uniform vec2 size; uniform vec2 mid; uniform vec2 rot; uniform float time; uniform float wide;
+    varying float t; varying float side; varying float near; varying vec4 tone;
+    vec3 curve(float k) {
+      float j = 1.0 - k;
+      vec3 p = j*j*j*p0 + 3.0*j*j*k*p1 + 3.0*j*k*k*p2 + k*k*k*p3;
+      float loose = sin(k * 3.1416);
+      p.y += sin(time * 0.5 + c.a * 40.0 + k * 3.0) * 11.0 * loose;
+      p.z += cos(time * 0.4 + c.a * 70.0 + k * 2.0) * 22.0 * loose;
+      return p;
+    }
+    vec3 look(vec3 p) {
+      float s = sin(rot.x), q = cos(rot.x);
+      p = vec3(p.x*q + p.z*s, p.y, p.z*q - p.x*s);
+      s = sin(rot.y); q = cos(rot.y);
+      p = vec3(p.x, p.y*q + p.z*s, p.z*q - p.y*s);
+      float f = ${DEPTH}.0 / max(120.0, ${DEPTH}.0 + p.z);
+      return vec3(mid + p.xy * f, f);
+    }
+    void main() {
+      vec3 here = look(curve(a.x));
+      vec2 way = look(curve(a.x + 0.012)).xy - look(curve(a.x - 0.012)).xy;
+      vec2 n = normalize(vec2(-way.y, way.x) + 0.0001);
+      vec2 p = here.xy + n * a.y * wide * here.z;
+      t = a.x; side = a.y; near = here.z; tone = c;
+      gl_Position = vec4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
+    }`;
+  const FRAG = `
+    precision highp float;
+    varying float t; varying float side; varying float near; varying vec4 tone;
+    uniform float time; uniform float grow; uniform float dark;
+    void main() {
+      float d = abs(side);
+      float core = smoothstep(0.34, 0.05, d);
+      float glow = exp(-d * d * 7.0) - 0.001;
+      float run = fract(t * 0.9 - time * (0.05 + tone.a * 0.07) + tone.a * 17.0);
+      float pulse = pow(run, 14.0) * smoothstep(1.0, 0.985, run);
+      float shown = smoothstep(0.0, 0.08, grow * 1.1 - t);
+      float depth = clamp(near * near * 0.8, 0.12, 1.25);
+      float a = (core * (0.17 + 0.07 * t) + glow * 0.05 + (core * 0.62 + glow * 0.34) * pulse) * depth * shown * smoothstep(0.0, 0.05, t);
+      vec3 col = mix(tone.rgb, vec3(1.0), dark * pulse * core * 0.7);
+      if (dark < 0.5) { col *= 0.6; a *= 0.85; }
+      gl_FragColor = vec4(col * a, a * (1.0 - dark));
+    }`;
+  const glc = $('#gl');
+  const gl = glc.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
+  const GL = { load: 1, slow: 0, sharp: 1 };
+  function glInit() {
+    const part = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, part(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(pr, part(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(pr);
+    GL.ok = gl.getProgramParameter(pr, gl.LINK_STATUS);
+    if (!GL.ok) return;
+    gl.useProgram(pr);
+    GL.u = Object.fromEntries(['size', 'mid', 'rot', 'time', 'wide', 'grow', 'dark'].map((k) => [k, gl.getUniformLocation(pr, k)]));
+    GL.vb = gl.createBuffer();
+    GL.ib = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, GL.vb);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GL.ib);
+    let at = 0;
+    [['a', 2], ['p0', 3], ['p1', 3], ['p2', 3], ['p3', 3], ['c', 4]].forEach(([k, n]) => {
+      const l = gl.getAttribLocation(pr, k);
+      gl.enableVertexAttribArray(l);
+      gl.vertexAttribPointer(l, n, gl.FLOAT, false, 72, at);
+      at += n * 4;
+    });
+    gl.enable(gl.BLEND);
+  }
+  if (gl) {
+    glInit();
+    glc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL.ok = false; });
+    glc.addEventListener('webglcontextrestored', () => { glInit(); buildNet(); });
+  }
+  function glFill(fibres) {
+    if (!GL.ok) return;
+    const S = 44;
+    const v = new Float32Array(fibres.length * (S + 1) * 2 * 18);
+    const ix = new Uint16Array(fibres.length * S * 6);
+    let o = 0, q = 0;
+    fibres.forEach((f, n) => {
+      for (let i = 0; i <= S; i++) for (const s of [-1, 1]) { v.set([i / S, s, ...f.b.flat(), ...f.c, f.seed], o); o += 18; }
+      for (let i = 0; i < S; i++) { const b = (n * (S + 1) + i) * 2; ix.set([b, b + 1, b + 2, b + 1, b + 3, b + 2], q); q += 6; }
+    });
+    gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+    GL.n = ix.length;
+  }
+  function glPaint() {
+    if (!GL.ok || !GL.n) return;
+    const dark = isDark() ? 1 : 0;
+    gl.viewport(0, 0, glc.width, glc.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.blendFunc(gl.ONE, dark ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform2f(GL.u.size, N.w, N.h);
+    gl.uniform2f(GL.u.mid, N.cx, N.cy);
+    gl.uniform2f(GL.u.rot, N.rx, N.ry);
+    gl.uniform1f(GL.u.time, N.time);
+    gl.uniform1f(GL.u.wide, 6.5);
+    gl.uniform1f(GL.u.grow, N.grow);
+    gl.uniform1f(GL.u.dark, dark);
+    gl.drawElements(gl.TRIANGLES, Math.floor(GL.n * GL.load / 6) * 6, gl.UNSIGNED_SHORT, 0);
+  }
+  // Fixed seed: the same bundle every visit.
+  function dice(seed) { let s = seed; return (a, b) => { s = (s * 16807) % 2147483647; return a + (b - a) * (s / 2147483647); }; }
+  function fibre(roll, narrow) {
+    const ring = N.r + 16;
+    const th = roll(0, Math.PI * 2);
+    const end = [Math.cos(th) * ring * roll(1, 1.05), Math.sin(th) * ring * roll(1, 1.05), roll(-30, 30)];
+    const z = roll(-260, 620);
+    const f = (DEPTH + z) / DEPTH;
+    const pick = roll(0, 1);
+    let from;
+    if (narrow ? pick < 0.5 : pick < 0.08) from = [roll(-N.cx, N.w - N.cx) * f, (-N.cy - 90) * f, z];
+    else if (pick < (narrow ? 0.75 : 0.66)) from = [(-N.cx - 130) * f, (roll(-0.05, 1.05) * N.h - N.cy) * f, z];
+    else from = [(N.w - N.cx + 130) * f, (roll(-0.05, 1.05) * N.h - N.cy) * f, z];
+    // Arrive along the ring, like thread winding onto a spool.
+    let tan = [-Math.sin(th), Math.cos(th)];
+    if (tan[0] * (from[0] - end[0]) + tan[1] * (from[1] - end[1]) < 0) tan = tan.map((x) => -x);
+    const reach = Math.min(ring * roll(0.7, 1.7), Math.hypot(from[0] - end[0], from[1] - end[1]) * 0.45);
+    const p2 = [end[0] * 1.12 + tan[0] * reach, end[1] * 1.12 + tan[1] * reach, roll(-120, 120)];
+    const p1 = [from[0] * 0.45, from[1] * 0.7 + roll(-60, 60), z * 0.6];
+    return { b: [from, p1, p2, end], c: JACKETS[Math.floor(roll(0, JACKETS.length - 0.001))], seed: roll(0, 1) };
+  }
+  const look3 = (p) => {
+    let s = Math.sin(N.rx), q = Math.cos(N.rx);
+    let [x, y, z] = [p[0] * q + p[2] * s, p[1], p[2] * q - p[0] * s];
+    s = Math.sin(N.ry); q = Math.cos(N.ry);
+    [y, z] = [y * q + z * s, z * q - y * s];
+    const f = DEPTH / Math.max(120, DEPTH + z);
+    return [N.cx + x * f, N.cy + y * f, f];
+  };
+  const pointAt = (r, d) => {
+    const k = Math.max(0, Math.min(1, d / r.len)), j = 1 - k;
+    const [a, b, c, e] = r.b;
+    const p = [0, 1, 2].map((i) => j * j * j * a[i] + 3 * j * j * k * b[i] + 3 * j * k * k * c[i] + k * k * k * e[i]);
+    const loose = Math.sin(k * 3.1416);
+    p[1] += Math.sin(N.time * 0.5 + r.seed * 40 + k * 3) * 11 * loose;
+    p[2] += Math.cos(N.time * 0.4 + r.seed * 70 + k * 2) * 22 * loose;
+    return look3(p);
+  };
   function buildNet() {
     const H = home.getBoundingClientRect();
     if (!H.width) return;
     const P = $('.who').getBoundingClientRect();
     const floor = $('.panel').getBoundingClientRect().top - H.top;
+    const narrow = innerWidth <= 900;
     const dpr = Math.min(2, devicePixelRatio || 1);
     N.w = H.width; N.h = floor;
-    net.style.height = floor + 'px';
+    net.style.height = glc.style.height = floor + 'px';
     net.width = Math.round(N.w * dpr); net.height = Math.round(floor * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sharp = Math.min(dpr, 1.6) * GL.sharp;
+    glc.width = Math.round(N.w * sharp); glc.height = Math.round(floor * sharp);
     N.cx = P.left + P.width / 2 - H.left; N.cy = P.top + P.height / 2 - H.top; N.r = P.width / 2;
-    const ring = N.r + 16;
-    N.routes = []; N.packets = []; N.bursts = [];
-    // Each route runs straight, bends once at 45 degrees, then runs straight into the shield.
-    const add = (sideways, dir, start, cross, aim, knee) => {
-      const c0 = sideways ? N.cy : N.cx;
-      const along = sideways ? N.cx : N.cy;
-      const end = along - dir * Math.sqrt(Math.max(0, ring * ring - (aim - c0) ** 2));
-      const drop = Math.abs(aim - cross);
-      const k2 = end - dir * knee;
-      const k1 = k2 - dir * drop;
-      if ((k1 - start) * dir < 10) return;
-      const pts = [[start, cross], [k1, cross], [k2, aim], [end, aim]].map((p) => (sideways ? p : [p[1], p[0]]));
-      const seg = [0];
-      for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      N.routes.push({ pts, seg, len: seg[3] });
-    };
-    const fan = (n, sideways, dir, start, lo, hi, kneeStep) => {
-      const c = sideways ? N.cy : N.cx;
-      for (let i = 0; i < n; i++) {
-        const t = n === 1 ? 0.5 : i / (n - 1);
-        const aim = c + (t - 0.5) * 1.5 * N.r;
-        add(sideways, dir, start, lo + (hi - lo) * t, aim, 18 + Math.abs(t - 0.5) * 2 * kneeStep);
-      }
-    };
-    if (innerWidth <= 900) {
-      fan(N.w < 500 ? 7 : 11, false, 1, -20, 14, N.w - 14, 8);
-      fan(4, true, 1, -20, N.cy - N.r * 0.6, N.cy + N.r * 0.6, 4);
-      fan(4, true, -1, N.w + 20, N.cy - N.r * 0.6, N.cy + N.r * 0.6, 4);
-    } else {
-      fan(12, true, 1, -20, 84, Math.min(floor - 150, N.cy + N.r * 0.95), 60);
-      fan(7, true, -1, N.w + 20, 90, N.cy + N.r * 0.8, 10);
-    }
-    // Keep the background faint behind the words.
+    N.packets = []; N.bursts = [];
+    const roll = dice(20261);
+    const bundle = Array.from({ length: narrow ? 100 : 190 }, () => fibre(roll, narrow));
+    glFill(bundle);
+    N.routes = bundle.filter((f, i) => i % (narrow ? 7 : 7) === 0).map((f) => {
+      const r = { ...f, len: 1 };
+      let len = 0, prev = look3(f.b[0]);
+      for (let i = 1; i <= 24; i++) { const p = pointAt(r, i / 24); len += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; }
+      r.len = len;
+      return r;
+    });
+    // Packets dim while they cross the words.
     N.quiet = all('.hello > *').map((n) => {
       const g = document.createRange();
       g.selectNodeContents(n);
       const b = g.getBoundingClientRect();
-      return [b.left - H.left - 14, b.top - H.top - 6, b.width + 28, b.height + 12];
+      return [b.left - H.left - 10, b.top - H.top - 6, b.right - H.left + 10, b.bottom - H.top + 6];
     });
     for (let i = 0; i < N.routes.length; i++) if (i % 2) spawn(Math.random() * 0.85);
     paint();
   }
-  const pointAt = (r, d) => {
-    let i = 1;
-    while (i < 3 && d > r.seg[i]) i++;
-    const k = Math.max(0, Math.min(1, (d - r.seg[i - 1]) / (r.seg[i] - r.seg[i - 1] || 1)));
-    return [r.pts[i - 1][0] + (r.pts[i][0] - r.pts[i - 1][0]) * k, r.pts[i - 1][1] + (r.pts[i][1] - r.pts[i - 1][1]) * k];
-  };
   function spawn(at) {
     if (!N.routes.length) return;
     const r = N.routes[Math.floor(Math.random() * N.routes.length)];
@@ -243,54 +364,92 @@
     N.bursts = N.bursts.filter((b) => b.t < 1);
     N.hits = N.hits.filter((b) => b.t < 1);
   }
+  const glowOf = {};
+  function glow(col) {
+    if (glowOf[col]) return glowOf[col];
+    const c = el('canvas', { width: 64, height: 64 });
+    const g = c.getContext('2d');
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, col); r.addColorStop(0.22, col + 'aa'); r.addColorStop(0.5, col + '30'); r.addColorStop(1, col + '00');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+    glowOf[col] = c;
+    return c;
+  }
   function paint() {
+    glPaint();
     const K = inks();
+    const dark = isDark();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, N.w, N.h);
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.lineWidth = 1.5; ctx.strokeStyle = K.line;
-    N.routes.forEach((r) => { ctx.beginPath(); r.pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.stroke(); });
-    ctx.fillStyle = K.dot;
-    N.routes.forEach((r) => r.pts.slice(1, 3).forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, 0, 7); ctx.fill(); }));
+    if (!GL.ok) { // No WebGL: plain lines.
+      ctx.strokeStyle = K.line; ctx.lineWidth = 1.5;
+      N.routes.forEach((r) => { ctx.beginPath(); for (let i = 0; i <= 30; i++) { const p = pointAt(r, r.len * i / 30); ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1]); } ctx.stroke(); });
+    }
+    if (dark) ctx.globalCompositeOperation = 'lighter';
     N.packets.forEach((p) => {
       const col = p.bad ? K.bad : K.good[p.c];
-      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'butt';
-      for (let i = 0; i < 7; i++) {
-        const a = pointAt(p.r, Math.max(0, p.d - i * 7)), b = pointAt(p.r, Math.max(0, p.d - (i + 1) * 7));
-        ctx.globalAlpha = (1 - i / 7) * 0.7;
-        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      const img = glow(col);
+      const [x, y, f] = pointAt(p.r, p.d);
+      const hush = N.quiet.some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3]) ? 0.28 : 1;
+      for (let i = 9; i > 0; i--) {
+        const a = pointAt(p.r, Math.max(0, p.d - i * 7));
+        const s = (15 - i) * f;
+        ctx.globalAlpha = (1 - i / 10) * 0.5 * hush;
+        ctx.drawImage(img, a[0] - s / 2, a[1] - s / 2, s, s);
       }
-      ctx.globalAlpha = 1;
-      const [x, y] = pointAt(p.r, p.d);
-      ctx.fillStyle = col;
-      if (p.bad) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillRect(-5.5, -5.5, 11, 11); ctx.restore(); }
-      else { ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill(); }
+      const s = (p.bad ? 44 : 32) * f;
+      ctx.globalAlpha = hush;
+      ctx.drawImage(img, x - s / 2, y - s / 2, s, s);
+      ctx.fillStyle = dark ? '#fff' : col;
+      if (p.bad) { const e = 6.5 * f; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y - e); ctx.lineTo(x + e, y); ctx.lineTo(x, y + e); ctx.lineTo(x - e, y); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(x, y, 2.2 * f, 0, 7); ctx.fill(); }
     });
-    // Fade everything that sits behind text.
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.globalAlpha = 0.82; ctx.filter = 'blur(8px)';
-    N.quiet.forEach((q) => ctx.fillRect(q[0], q[1], q[2], q[3]));
-    ctx.restore();
-    // The shield around the portrait.
-    ctx.strokeStyle = K.ring; ctx.lineWidth = 3.5;
-    for (let i = 0; i < 6; i++) { const a = N.spin + i * Math.PI / 3; ctx.beginPath(); ctx.arc(N.cx, N.cy, N.r + 12, a, a + 0.82); ctx.stroke(); }
-    N.hits.forEach((b) => { ctx.globalAlpha = 1 - b.t; ctx.strokeStyle = K.bad; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(N.cx, N.cy, N.r + 12, b.a - 0.17, b.a + 0.17); ctx.stroke(); });
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineCap = 'round';
+    // The shield around the portrait: two rings turning against each other.
+    ctx.strokeStyle = K.ring;
+    ctx.globalAlpha = 0.9 * N.grow; ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) { const a = N.spin + i * 2.0944; ctx.beginPath(); ctx.arc(N.cx, N.cy, N.r + 11, a, a + 1.5); ctx.stroke(); }
+    ctx.globalAlpha = 0.45 * N.grow; ctx.lineWidth = 1;
+    for (let i = 0; i < 60; i++) { const a = -N.spin * 0.6 + i * Math.PI / 30, l = i % 5 ? 4 : 9; ctx.beginPath(); ctx.moveTo(N.cx + Math.cos(a) * (N.r + 18), N.cy + Math.sin(a) * (N.r + 18)); ctx.lineTo(N.cx + Math.cos(a) * (N.r + 18 + l), N.cy + Math.sin(a) * (N.r + 18 + l)); ctx.stroke(); }
+    N.hits.forEach((b) => {
+      ctx.strokeStyle = K.bad;
+      [[0.5, 14, 0.25], [0.3, 5, 0.9]].forEach(([w, l, o]) => { ctx.globalAlpha = (1 - b.t) * o; ctx.lineWidth = l; ctx.beginPath(); ctx.arc(N.cx, N.cy, N.r + 11, b.a - w * (0.4 + b.t), b.a + w * (0.4 + b.t)); ctx.stroke(); });
+    });
     N.bursts.forEach((b) => {
-      ctx.globalAlpha = 1 - b.t; ctx.strokeStyle = K.bad; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(b.x, b.y, 6 + b.t * (b.mine ? 30 : 18), 0, 7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(b.x - 5, b.y - 5); ctx.lineTo(b.x + 5, b.y + 5); ctx.moveTo(b.x + 5, b.y - 5); ctx.lineTo(b.x - 5, b.y + 5); ctx.stroke();
+      const s = 40 + b.t * (b.mine ? 110 : 50);
+      ctx.globalAlpha = (1 - b.t) * 0.8; ctx.drawImage(glow(K.bad), b.x - s / 2, b.y - s / 2, s, s);
+      ctx.strokeStyle = K.bad; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(b.x, b.y, 6 + b.t * (b.mine ? 38 : 18), 0, 7); ctx.stroke();
+      if (b.mine) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, l = 10 + b.t * 46; ctx.beginPath(); ctx.moveTo(b.x + Math.cos(a) * l, b.y + Math.sin(a) * l); ctx.lineTo(b.x + Math.cos(a) * (l + 7 * (1 - b.t)), b.y + Math.sin(a) * (l + 7 * (1 - b.t))); ctx.stroke(); }
     });
     ctx.globalAlpha = 1;
     if (mouse.on && moving && mouse.y < N.h) {
-      ctx.strokeStyle = K.ring; ctx.lineWidth = 2.5;
-      for (let i = 0; i < 3; i++) { const a = -N.spin * 5 + i * 2.094; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, mouse.r - 8, a, a + 1.4); ctx.stroke(); }
+      ctx.strokeStyle = K.ring; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.85;
+      for (let i = 0; i < 3; i++) { const a = -N.spin * 5 + i * 2.094; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, mouse.r - 8, a, a + 1.3); ctx.stroke(); }
+      ctx.globalAlpha = 0.16; ctx.drawImage(glow(K.good[0]), mouse.x - 90, mouse.y - 90, 180, 180);
     }
+    ctx.globalAlpha = 1;
   }
   function tick(now) {
     loop = 0;
     if (!moving || shown || document.hidden) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
+    N.time += dt;
+    // On a slow device, lower the resolution first, then the number of fibres.
+    GL.slow = dt > 0.03 ? GL.slow + 1 : Math.max(0, GL.slow - 1);
+    if (GL.slow > 45 && GL.load > 0.4) {
+      GL.slow = 0;
+      if (GL.sharp > 0.7) { GL.sharp = 0.65; const s = Math.min(devicePixelRatio || 1, 1.6) * GL.sharp; glc.width = Math.round(N.w * s); glc.height = Math.round(N.h * s); } else GL.load *= 0.6;
+    }
+    N.grow = Math.min(1, N.grow + dt / 1.5);
+    // The space turns a little towards the cursor, or drifts by itself on touch screens.
+    const aim = mouse.x > -900 && !touch ? [(mouse.x - N.cx) / N.w * 0.34, (mouse.y - N.cy) / N.h * -0.2] : [Math.sin(N.time * 0.22) * 0.13, Math.cos(N.time * 0.17) * 0.07];
+    N.rx += (aim[0] - N.rx) * Math.min(1, dt * 2.6);
+    N.ry += (aim[1] - N.ry) * Math.min(1, dt * 2.6);
     step(dt);
     paint();
     loop = requestAnimationFrame(tick);
@@ -336,7 +495,6 @@
   netRO.observe(home);
   netRO.observe($('.who'));
   tb.addEventListener('click', paint);
-  sys.addEventListener('change', paint);
   document.fonts.ready.then(buildNet);
 
   /* ---------- Views ---------- */
@@ -1063,6 +1221,35 @@
     if (e.key === 'Escape' && shown) location.hash = 'home';
     if (e.key === '/') { e.preventDefault(); openCli(); }
   });
+
+  addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (cli.open) cli.close(); else openCli(); }
+  });
+
+  // The bar is clear at the top of a page and turns to frosted glass once content slides under it.
+  const frost = () => document.body.classList.toggle('scrolled', scrollY > 12);
+  addEventListener('scroll', frost, { passive: true });
+  frost();
+
+  /* ---------- Light that follows the pointer across the glass panels ---------- */
+  const GLASS = '.pmore,.school,.shelf,.cert,.mailbox,.reach a,#jobpane,.console,.rules>div,.pair>div,.wideb,.site,#svc button,.col button';
+  let spot = 0;
+  if (!touch && !still.matches) {
+    addEventListener('pointermove', (e) => {
+      if (spot || !shown) return;
+      spot = requestAnimationFrame(() => {
+        spot = 0;
+        const v = document.getElementById(shown);
+        if (!v) return;
+        const at = all(GLASS, v).map((n) => [n, n.getBoundingClientRect()]);
+        at.forEach(([n, b]) => {
+          if (!b.width || e.clientY < b.top - 380 || e.clientY > b.bottom + 380) return;
+          n.style.setProperty('--mx', e.clientX - b.left + 'px');
+          n.style.setProperty('--my', e.clientY - b.top + 'px');
+        });
+      });
+    }, { passive: true });
+  }
 
   route();
 })();
