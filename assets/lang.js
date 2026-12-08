@@ -105,6 +105,8 @@
     'Network architecture, topology diagrams and technical documentation.': 'Arsitektur jaringan, diagram topologi, dan dokumentasi teknis.',
     // Certificates
     'Choose one to see it up close.': 'Pilih satu untuk melihatnya dari dekat.', 'Issuer': 'Penerbit', 'Issued by': 'Diterbitkan oleh', 'Earned': 'Diperoleh', 'Valid until': 'Berlaku sampai', 'Certificate number': 'Nomor sertifikat', 'Previous certificate': 'Sertifikat sebelumnya', 'Next certificate': 'Sertifikat berikutnya',
+    // Pages that move
+    'The tools I use at every step of the work, from design to testing.': 'Tools yang saya pakai di tiap langkah kerja, dari desain sampai pengujian.', 'Steps of the work': 'Langkah kerja', 'Design': 'Desain', 'Configure': 'Konfigurasi', 'Operate': 'Operasikan', 'Monitor': 'Pantau', 'Test': 'Uji', 'More certificates': 'Sertifikat lainnya', 'Tell me what it is about, and the first message is ready to send.': 'Sebutkan keperluannya, dan pesan pertamanya sudah siap dikirim.', 'What is it about?': 'Keperluannya apa?', 'A role': 'Lowongan', 'You are hiring': 'Anda mencari orang', 'A project': 'Proyek', 'You need it delivered': 'Anda butuh dikerjakan', 'Advice': 'Konsultasi', 'You want a second opinion': 'Anda ingin pendapat lain', 'Your message': 'Pesan Anda', 'Please leave out passwords, IP addresses and client data.': 'Mohon jangan tulis password, alamat IP, atau data klien.', 'Open in email': 'Buka di email', 'Copy address': 'Salin alamat', 'Address copied': 'Alamat tersalin', 'Copy message and open': 'Salin pesan dan buka', 'Message copied, paste it there': 'Pesan tersalin, tempel di sana', 'Selected, press Ctrl+C': 'Terpilih, tekan Ctrl+C', 'Greater Jakarta, Indonesia. My full CV is available on request. You can also see my': 'Jabodetabek, Indonesia. CV lengkap tersedia berdasarkan permintaan. Lihat juga', '. This site sets no cookies and runs no trackers.': '. Situs ini tidak memasang cookie dan tidak melacak.', 'One network, six exercises. Choose a device to go inside. Safe to break.': 'Satu jaringan, enam latihan. Pilih perangkat untuk masuk. Aman untuk dirusak.', 'Whole network': 'Seluruh jaringan', 'Data centers': 'Data center', 'Office': 'Kantor', 'You have solved the whole lab.': 'Anda menyelesaikan seluruh lab.', 'Talk it through with me': 'Bahas dengan saya',
     // Contact
     'For a role, a project or a second opinion on your network security.': 'Untuk posisi, proyek, atau pendapat kedua soal keamanan jaringan Anda.', 'Copy email address': 'Salin alamat email', 'Email address copied': 'Alamat email tersalin', 'Address selected, press Ctrl+C': 'Alamat terpilih, tekan Ctrl+C', 'My full CV is available on request.': 'CV lengkap tersedia berdasarkan permintaan.', 'This site sets no cookies, runs no trackers and loads nothing from other servers.': 'Situs ini tidak memasang cookie, tidak melacak, dan tidak memuat apa pun dari server lain.',
     // Lab
@@ -154,6 +156,10 @@
   const many = (s, sep) => s.split(', ').map(t).join(sep || ', ');
   // Texts that contain numbers or names.
   const R = [
+    [/^(\d+) sectors?$/, (m) => `${m[1]} sektor`],
+    [/^(\d+) certificates?$/, (m) => `${m[1]} sertifikat`],
+    [/^(\d+) vendors?$/, (m) => `${m[1]} vendor`],
+    [/^1 project$/, () => '1 proyek'],
     [/^(January|February|March|April|May|June|July|August|September|October|November|December)( \d+,)? (\d{4})$/, (m) => `${m[2] ? m[2].slice(1, -1) + ' ' : ''}${FULL[m[1]] || m[1]} ${m[3]}`],
     [/^Verify with (.+)$/, (m) => 'Verifikasi di ' + m[1]],
     [/^(.+) certificate from (.+)$/, (m) => `Sertifikat ${m[1]} dari ${m[2]}`],
@@ -238,6 +244,7 @@
     walk(document.body);
     walk(title);
     watch.takeRecords();
+    btn.lastElementChild.textContent = lang === 'id' ? 'English' : 'Bahasa Indonesia';
     btn.setAttribute('aria-label', lang === 'id' ? 'EN ID, ganti ke bahasa Inggris' : 'EN ID, switch to Indonesian');
     if (keep) { try { localStorage.setItem('lang', lang); } catch (e) { /* private window */ } }
     dispatchEvent(new Event('langchange'));

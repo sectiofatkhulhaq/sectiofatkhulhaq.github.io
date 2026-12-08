@@ -45,9 +45,9 @@
   </nav>
   <p class="tally" id="tally" hidden><span id="tally-t"></span> <button type="button" class="motion" hidden>Pause motion</button></p>
   <div class="acts">
-    <button id="cli-open" type="button" hidden>Command line <kbd>Ctrl K</kbd></button>
-    <button id="lang" type="button" hidden><b lang="en">EN</b><b lang="id">ID</b></button>
-    <button id="theme" type="button" hidden>Dark mode</button>
+    <button id="cli-open" type="button" hidden><i aria-hidden="true">&gt;_</i><span class="tip">Command line <kbd>Ctrl K</kbd></span></button>
+    <button id="lang" type="button" hidden><i class="roll"><b lang="en">EN</b><b lang="id">ID</b></i><span class="tip" aria-hidden="true">Bahasa Indonesia</span></button>
+    <button id="theme" type="button" hidden><i class="disc" aria-hidden="true"></i><span class="tip">Dark mode</span></button>
   </div>
 </header>
 
@@ -59,6 +59,7 @@
     <p class="role">Senior network security engineer</p>
     <p class="sum lead">I implement, manage and advise on network security for organizations that cannot afford downtime or a breach.</p>
     <p class="sum">My experience comes from large, demanding environments, including national banking and government. I can help you find the right solution, put it into production and keep it running.</p>
+    <p class="proof" id="proof" hidden></p>
   </div>
   <div class="photo"><div class="halo"><div class="who"><img class="formal" src="assets/sectio.webp" width="704" height="916" alt="Portrait of Sectio in a dark suit and tie"></div></div></div>
   <svg id="cables" aria-hidden="true"></svg>
@@ -150,7 +151,7 @@
 
 <section class="view piped" id="vendors">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Vendors</h2><p>Choose a technology to see its vendors, or a vendor to see its technologies.</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Vendors</h2><p>Choose a technology to see its vendors, or a vendor to see its technologies.</p><p class="trail" id="trail" aria-live="polite"></p></div>
   <div class="deck strip"></div>
   <div class="body">
     <div class="loom" id="loom">
@@ -163,23 +164,17 @@
 
 <section class="view piped" id="tools">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Tools</h2><p>What I use to monitor, troubleshoot, test, automate and document networks.</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Tools</h2><p>The tools I use at every step of the work, from design to testing.</p></div>
   <div class="deck strip"></div>
   <div class="body">
-    <!-- To add a tool, add one <li>. The ports and the counts update themselves. -->
-    <div class="bay" id="bay">
-      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-mon"><i class="jack"></i><b class="t">Manage and monitor</b></button></h3>
-        <div class="slots" id="t-mon"><p>Network management, infrastructure monitoring and security monitoring.</p><ul><li><span>PRTG Network Monitor</span></li><li><span>Zabbix</span></li><li><span>SolarWinds</span></li><li><span>Grafana</span></li><li><span>Prometheus</span></li><li><span>FortiManager</span></li><li><span>FortiAnalyzer</span></li><li><span>Palo Alto Panorama</span></li><li><span>Cisco Catalyst Center</span></li><li><span>Aruba Central</span></li><li><span>F5 BIG-IQ</span></li></ul></div></article>
-      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ana"><i class="jack"></i><b class="t">Analyze and troubleshoot</b></button></h3>
-        <div class="slots" id="t-ana"><p>Packet analysis, network diagnostics and connectivity testing.</p><ul><li><span>Wireshark</span></li><li><span>tcpdump</span></li><li><span>Nmap</span></li><li><span>MTR</span></li><li><span>Traceroute</span></li><li><span>Ping</span></li><li><span>iPerf3</span></li><li><span>Netcat</span></li><li><span>OpenSSL</span></li><li><span>PuTTY</span></li><li><span>MobaXterm</span></li></ul></div></article>
-      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-sec"><i class="jack"></i><b class="t">Assess and test security</b></button></h3>
-        <div class="slots" id="t-sec"><p>Vulnerability assessment, penetration testing and security validation.</p><ul><li><span>Nessus</span></li><li><span>Qualys</span></li><li><span>Rapid7 InsightVM</span></li><li><span>Burp Suite</span></li><li><span>OWASP ZAP</span></li><li><span>Metasploit</span></li><li><span>Kali Linux</span></li><li><span>Nuclei</span></li><li><span>Nikto</span></li></ul></div></article>
-      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-aut"><i class="jack"></i><b class="t">Configure and automate</b></button></h3>
-        <div class="slots" id="t-aut"><p>Network configuration, scripting, automation and infrastructure as code.</p><ul><li><span>Python</span></li><li><span>Ansible</span></li><li><span>Terraform</span></li><li><span>Bash</span></li><li><span>PowerShell</span></li><li><span>JavaScript</span></li><li><span>Postman</span></li><li><span>REST API</span></li><li><span>Git</span></li><li><span>GitHub</span></li><li><span>Visual Studio Code</span></li></ul></div></article>
-      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ope"><i class="jack"></i><b class="t">Operate and access</b></button></h3>
-        <div class="slots" id="t-ope"><p>Remote access, operating systems, virtualization and cloud platforms.</p><ul><li><span>Linux</span></li><li><span>Windows Server</span></li><li><span>VMware vSphere</span></li><li><span>Hyper-V</span></li><li><span>AWS</span></li><li><span>Microsoft Azure</span></li><li><span>SSH</span></li><li><span>RDP</span></li><li><span>Docker</span></li><li><span>Kubernetes</span></li></ul></div></article>
-      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-doc"><i class="jack"></i><b class="t">Design and document</b></button></h3>
-        <div class="slots" id="t-doc"><p>Network architecture, topology diagrams and technical documentation.</p><ul><li><span>Microsoft Visio</span></li><li><span>draw.io</span></li><li><span>Lucidchart</span></li><li><span>Microsoft Excel</span></li><li><span>Microsoft Word</span></li><li><span>Microsoft PowerPoint</span></li><li><span>Confluence</span></li><li><span>Notion</span></li></ul></div></article>
+    <!-- To add a tool, add one <li>. The order of the groups is the order of the work. -->
+    <div class="cycle" id="cycle">
+      <article class="stage" id="t-doc" data-name="Design"><h3 role="heading" aria-level="2">Design and document</h3><p>Network architecture, topology diagrams and technical documentation.</p><ul><li>Microsoft Visio</li><li>draw.io</li><li>Lucidchart</li><li>Microsoft Excel</li><li>Microsoft Word</li><li>Microsoft PowerPoint</li><li>Confluence</li><li>Notion</li></ul></article>
+      <article class="stage" id="t-aut" data-name="Configure"><h3 role="heading" aria-level="2">Configure and automate</h3><p>Network configuration, scripting, automation and infrastructure as code.</p><ul><li>Python</li><li>Ansible</li><li>Terraform</li><li>Bash</li><li>PowerShell</li><li>JavaScript</li><li>Postman</li><li>REST API</li><li>Git</li><li>GitHub</li><li>Visual Studio Code</li></ul></article>
+      <article class="stage" id="t-ope" data-name="Operate"><h3 role="heading" aria-level="2">Operate and access</h3><p>Remote access, operating systems, virtualization and cloud platforms.</p><ul><li>Linux</li><li>Windows Server</li><li>VMware vSphere</li><li>Hyper-V</li><li>AWS</li><li>Microsoft Azure</li><li>SSH</li><li>RDP</li><li>Docker</li><li>Kubernetes</li></ul></article>
+      <article class="stage" id="t-mon" data-name="Monitor"><h3 role="heading" aria-level="2">Manage and monitor</h3><p>Network management, infrastructure monitoring and security monitoring.</p><ul><li>PRTG Network Monitor</li><li>Zabbix</li><li>SolarWinds</li><li>Grafana</li><li>Prometheus</li><li>FortiManager</li><li>FortiAnalyzer</li><li>Palo Alto Panorama</li><li>Cisco Catalyst Center</li><li>Aruba Central</li><li>F5 BIG-IQ</li></ul></article>
+      <article class="stage" id="t-ana" data-name="Troubleshoot"><h3 role="heading" aria-level="2">Analyze and troubleshoot</h3><p>Packet analysis, network diagnostics and connectivity testing.</p><ul><li>Wireshark</li><li>tcpdump</li><li>Nmap</li><li>MTR</li><li>Traceroute</li><li>Ping</li><li>iPerf3</li><li>Netcat</li><li>OpenSSL</li><li>PuTTY</li><li>MobaXterm</li></ul></article>
+      <article class="stage" id="t-sec" data-name="Test"><h3 role="heading" aria-level="2">Assess and test security</h3><p>Vulnerability assessment, penetration testing and security validation.</p><ul><li>Nessus</li><li>Qualys</li><li>Rapid7 InsightVM</li><li>Burp Suite</li><li>OWASP ZAP</li><li>Metasploit</li><li>Kali Linux</li><li>Nuclei</li><li>Nikto</li></ul></article>
     </div>
   </div>
 </section>
@@ -191,39 +186,47 @@
   <div class="body">
     <noscript><p>The gallery needs JavaScript. I hold NSE 1 to NSE 5 from Fortinet, RSE and RCNA from Ruijie Networks, and two BNSP certificates.</p></noscript>
     <ul class="wall" id="wall"></ul>
+    <div class="rest" id="rest" data-plug="left" hidden><h3 role="heading" aria-level="2">More certificates</h3><ul></ul></div>
   </div>
 </section>
 
 <section class="view piped" id="contact">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Contact</h2><p>For a role, a project or a second opinion on your network security.</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Contact</h2><p>Tell me what it is about, and the first message is ready to send.</p></div>
   <div class="deck strip"></div>
   <div class="body">
-    <div class="mailbox" data-plug="top"><i class="jack"></i><h3 role="heading" aria-level="2">Email</h3>
-      <p class="mail"><a id="mail" href="https://www.linkedin.com/in/sectiofatkhul" rel="noopener noreferrer">sectiofatkhulhaq [at] gmail.com</a></p>
-      <p><button id="copy" type="button" hidden>Copy email address</button></p>
-      <p class="hint">My full CV is available on request.</p></div>
-    <div class="reach">
-      <a href="https://www.linkedin.com/in/sectiofatkhul" target="_blank" rel="noopener noreferrer"><b>LinkedIn</b>linkedin.com/in/sectiofatkhul</a>
-      <a href="https://github.com/sectiofatkhulhaq" target="_blank" rel="noopener noreferrer"><b>GitHub</b>github.com/sectiofatkhulhaq</a>
+    <div class="talk" id="talk">
+      <svg class="cord" aria-hidden="true"></svg>
+      <div class="why" id="why" role="group" aria-label="What is it about?" hidden>
+        <button type="button"><i class="jack"></i><b>A role</b><span>You are hiring</span></button>
+        <button type="button"><i class="jack"></i><b>A project</b><span>You need it delivered</span></button>
+        <button type="button"><i class="jack"></i><b>Advice</b><span>You want a second opinion</span></button>
+      </div>
+      <div class="sheet" id="sheet" hidden><label for="msg">Your message</label><textarea id="msg" rows="8" maxlength="1500" spellcheck="false"></textarea><p>Please leave out passwords, IP addresses and client data.</p></div>
+      <div class="ways" id="ways">
+        <div class="way"><h3 role="heading" aria-level="2">Email</h3><p class="mail"><a id="mail" href="https://www.linkedin.com/in/sectiofatkhul" rel="noopener noreferrer">sectiofatkhulhaq [at] gmail.com</a></p><p class="go"><a id="send-mail" hidden>Open in email</a><button id="copy" type="button" hidden>Copy address</button></p></div>
+        <div class="way"><h3 role="heading" aria-level="2">LinkedIn</h3><p class="mail"><a href="https://www.linkedin.com/in/sectiofatkhul" target="_blank" rel="noopener noreferrer">linkedin.com/in/sectiofatkhul</a></p><p class="go"><button id="send-in" type="button" hidden>Copy message and open</button></p></div>
+      </div>
     </div>
-    <p class="note">This site sets no cookies, runs no trackers and loads nothing from other servers.</p>
+    <p class="note">Greater Jakarta, Indonesia. My full CV is available on request. You can also see my <a href="https://github.com/sectiofatkhulhaq" target="_blank" rel="noopener noreferrer">GitHub</a>. This site sets no cookies and runs no trackers.</p>
   </div>
 </section>
 
 <section class="view piped" id="lab" data-tabs>
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Lab</h2><p>Six hands-on exercises with simulated traffic. Safe to break.</p></div>
-  <div class="find deck solo"><button type="button" id="lab-all">All exercises</button><div class="chips" role="group" aria-label="Exercises"><button type="button" data-for="l-map">Two data centers</button><button type="button" data-for="l-attack">Attack the network</button><button type="button" data-for="l-rules">Fix the firewall</button><button type="button" data-for="l-waf">Be the web filter</button><button type="button" data-for="l-fault">Find the fault</button><button type="button" data-for="l-net">Subnet sprint</button></div><p id="labdone" aria-live="polite">0 of 6 completed</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Lab</h2><p>One network, six exercises. Choose a device to go inside. Safe to break.</p></div>
+  <div class="find deck solo"><div class="hops" role="group" aria-label="Exercises"><button type="button" id="lab-all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 12 7-12M5 6h14"/><circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/></svg><span>Whole network</span></button><button type="button" data-for="l-attack"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Internet</span></button><button type="button" data-for="l-net"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M12 10V4M9 6.500l3-3 3 3"/></svg><span>Router</span></button><button type="button" data-for="l-rules"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.300h18M3 14.700h18M9 4v5.300M15 9.300v5.400M9 14.700V20"/></svg><span>Firewall</span></button><button type="button" data-for="l-waf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg><span>Web app firewall</span></button><button type="button" data-for="l-map"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.500"/><rect x="14" y="4" width="7" height="16" rx="1.500"/><path d="M5.500 8h2M5.500 12h2M16.500 8h2M16.500 12h2"/></svg><span>Data centers</span></button><button type="button" data-for="l-fault"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></svg><span>Office</span></button></div><p id="labnow"></p><p id="labdone" aria-live="polite">0 of 6 completed</p></div>
   <div class="body">
-    <div id="l-start" class="nodes-menu">
-      <div class="hd"><button type="button" data-plug="top" data-open="l-map"><i class="jack"></i><b class="t">Two data centers</b><span class="deg">Break devices and see what still works</span></button></div>
-      <div class="hd"><button type="button" data-plug="top" data-open="l-attack"><i class="jack"></i><b class="t">Attack the network</b><span class="deg">Send an attack and see which layer stops it</span></button></div>
-      <div class="hd"><button type="button" data-plug="top" data-open="l-rules"><i class="jack"></i><b class="t">Fix the firewall</b><span class="deg">Put the rules in the right order</span></button></div>
-      <div class="hd"><button type="button" data-plug="top" data-open="l-waf"><i class="jack"></i><b class="t">Be the web filter</b><span class="deg">Allow or block each web request</span></button></div>
-      <div class="hd"><button type="button" data-plug="top" data-open="l-fault"><i class="jack"></i><b class="t">Find the fault</b><span class="deg">Run checks and name the cause</span></button></div>
-      <div class="hd"><button type="button" data-plug="top" data-open="l-net"><i class="jack"></i><b class="t">Subnet sprint</b><span class="deg">Six quick subnet questions</span></button></div>
+    <div id="l-start" class="net6">
+      <svg class="lines" aria-hidden="true"></svg>
+      <button type="button" class="dev d-net" data-open="l-attack" data-plug="left"><i class="jack"></i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="dn">Internet</span><b>Attack the network</b><span class="dd">Send an attack and see which layer stops it</span></button>
+      <button type="button" class="dev d-rou" data-open="l-net"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M12 10V4M9 6.500l3-3 3 3"/></svg><span class="dn">Router</span><b>Subnet sprint</b><span class="dd">Six quick subnet questions</span></button>
+      <button type="button" class="dev d-fw" data-open="l-rules"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.300h18M3 14.700h18M9 4v5.300M15 9.300v5.400M9 14.700V20"/></svg><span class="dn">Firewall</span><b>Fix the firewall</b><span class="dd">Put the rules in the right order</span></button>
+      <button type="button" class="dev d-waf" data-open="l-waf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg><span class="dn">Web app firewall</span><b>Be the web filter</b><span class="dd">Allow or block each web request</span></button>
+      <button type="button" class="dev d-dc" data-open="l-map"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.500"/><rect x="14" y="4" width="7" height="16" rx="1.500"/><path d="M5.500 8h2M5.500 12h2M16.500 8h2M16.500 12h2"/></svg><span class="dn">Data centers</span><b>Two data centers</b><span class="dd">Break devices and see what still works</span></button>
+      <button type="button" class="dev d-pc" data-open="l-fault"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></svg><span class="dn">Office</span><b>Find the fault</b><span class="dd">Run checks and name the cause</span></button>
     </div>
+    <p id="labend" hidden>You have solved the whole lab. <a href="#contact">Talk it through with me</a></p>
     <div id="l-map" class="bench">
       <div id="svc" data-plug="left" role="group" aria-label="Follow a service"></div>
       <div id="dc"></div>

@@ -38,6 +38,8 @@
     b.classList.add('done');
     $('#lab [data-open="' + id + '"]').classList.add('done');
     b.setAttribute('aria-label', b.textContent + ', completed');
+    dispatchEvent(new Event('labdone'));
+    $('#labend').hidden = solved.size < all('#lab [data-for]').length;
     $('#labdone').textContent = solved.size + ' of ' + all('#lab [data-for]').length + ' completed';
   }
   const sent = new Set();

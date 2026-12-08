@@ -27,13 +27,16 @@
   /* ---------- Theme ---------- */
   const tb = $('#theme');
   const isDark = () => root.dataset.theme !== 'light';
-  const label = () => { tb.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
+  const label = () => { tb.lastElementChild.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
   function setTheme(t) {
     root.dataset.theme = t;
     try { localStorage.setItem('theme', t); } catch (e) { /* not saved */ }
     label();
   }
-  tb.addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'));
+  tb.addEventListener('click', () => {
+    const turn = () => { setTheme(isDark() ? 'light' : 'dark'); paint(); };
+    if (document.startViewTransition && !calmNow() && !busy) document.startViewTransition(turn); else turn();
+  });
   tb.hidden = false;
   label();
 
@@ -188,7 +191,7 @@
   const inks = () => (isDark()
     ? { good: ['#5ff0ea', '#ffe04a', '#8ea9ff'], bad: '#ff5fae', ring: '#8ff5f0', line: '#1a4651' }
     : { good: ['#0b8f8a', '#c98a00', '#3f68f0'], bad: '#d4278f', ring: '#0b8f8a', line: '#c3d9de' });
-  const JACKETS = [[.42, .95, .93], [.42, .95, .93], [.62, .9, 1], [.35, .75, .95], [1, .85, .12], [.42, .55, 1], [.24, .86, .55], [1, .55, .24], [.94, .27, .62]];
+  const JACKETS = [[.42, .95, .93], [.42, .95, .93], [.62, .9, 1], [.35, .75, .95], [1, .85, .12], [.29, .49, 1], [.12, .71, .37], [1, .51, .21], [.94, .27, .62], [.75, .52, .99]];
 
   // One space for the whole site. "shape" 0 is the bundle around the portrait, 1 is the inside of a fibre tunnel.
   const SPACE = `
@@ -301,7 +304,7 @@
     GL.n = ix.length;
   }
   // Where the camera is: in front of the portrait, or inside the fibre that starts at the small portrait in the bar.
-  const LIGHT = { projects: [1, .85, .12], experience: [.42, .55, 1], education: [.24, .86, .55], vendors: [1, .55, .24], tools: [.73, .88, .29], certificates: [.94, .27, .62], contact: [1, .66, .79], lab: [.21, .8, .78] };
+  const LIGHT = { projects: [1, .85, .12], experience: [.29, .49, 1], education: [.12, .71, .37], vendors: [1, .51, .21], tools: [.61, .89, .18], certificates: [.94, .27, .62], contact: [.75, .52, .99], lab: [.21, .82, .88] };
   const FLIGHT = 900;
   const cam = { nav: 0, flow: 4, warp: 0, push: 0, dir: 1, side: 0, rest: 0, y: 0, lead: null, tint: [.21, .8, .78], w: 1, h: 1 };
   const mix = (a, b, k) => a + (b - a) * k;
@@ -619,8 +622,41 @@
   const netRO = new ResizeObserver(buildNet);
   netRO.observe(home);
   netRO.observe($('.who'));
-  tb.addEventListener('click', () => paint());
   document.fonts.ready.then(buildNet);
+
+  /* ---------- Springs: everything that moves on a choice can change its mind half way ---------- */
+  function springs(draw) {
+    const set = [];
+    let frame = 0, then = 0;
+    const m = {
+      set,
+      add(x, k, c) { const v = { x, to: x, v: 0, k: k || 150, c: c || 21, next: null }; set.push(v); return v; },
+      // Go to a value, or first wait somewhere else.
+      aim(v, to, wait, via) { if (wait) { if (via !== undefined) v.to = via; v.next = { at: performance.now() + wait, to }; } else { v.to = to; v.next = null; } },
+      rest() { cancelAnimationFrame(frame); frame = 0; set.forEach((v) => { if (v.next) { v.to = v.next.to; v.next = null; } v.x = v.to; v.v = 0; }); draw(true); },
+      // Measure again. While something is still moving, that waits until it has arrived.
+      lay(aim) { if (frame && !busy) { m.late = aim; return; } aim(); m.rest(); },
+      go() { if (calmNow() || busy) { m.rest(); return; } if (!frame) { then = performance.now(); frame = requestAnimationFrame(step); } }
+    };
+    function step(now) {
+      const dt = Math.min(0.05, Math.max(0, now - then) / 1000);
+      then = now;
+      const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n;
+      let on = false;
+      set.forEach((v) => {
+        if (v.next && now >= v.next.at) { v.to = v.next.to; v.next = null; }
+        for (let i = 0; i < n; i++) { v.v += ((v.to - v.x) * v.k - v.v * v.c) * h; v.x += v.v * h; }
+        if (v.next || Math.abs(v.to - v.x) > 0.15 || Math.abs(v.v) > 2) on = true;
+      });
+      if (busy || !on) { if (m.late) { m.late(); m.late = null; } m.rest(); return; }
+      draw(false);
+      frame = requestAnimationFrame(step);
+    }
+    return m;
+  }
+  // Pages add their own cables here: what to measure again, and what to reel in when the page changes.
+  const relay = {};
+  const extra = {};
 
   /* ---------- Views ---------- */
   const views = all('.view');
@@ -667,10 +703,7 @@
       const yp = all('rect', box);
       put(all('.case,.core', box), at, (p) => (yp[yc.indexOf(p)] ? [[yp[yc.indexOf(p)], at + p.getTotalLength()]] : []));
     });
-    if (v.id === 'vendors') wires.forEach((w) => {
-      const at = cores[w.ji] ? cores[w.ji].getTotalLength() : 0;
-      put([w.case, w.core, ...w.hairs], at, (p) => [[w.from, at], [w.to, at + p.getTotalLength()]]);
-    });
+    if (extra[v.id]) extra[v.id](put, cores);
     return set;
   }
   function homeSet() {
@@ -738,7 +771,7 @@
     frame = requestAnimationFrame(go);
   }
   let late = false;
-  const contents = (v) => all(':scope > .top, :scope > .deck, :scope > .body > *:not(.plist):not(.loom), .year > *:not(svg), .loom > *:not(svg)', v).filter((n) => n.getClientRects().length);
+  const contents = (v) => all(':scope > .top, :scope > .deck, :scope > .body > *:not(.plist):not(.loom):not(.cycle):not(.talk):not(.net6), .year > *:not(svg), :is(.loom, .cycle, .talk, .net6) > *:not(svg)', v).filter((n) => n.getClientRects().length);
   const fade = (list, on, ms, wait) => list.map((n) => n.animate(on ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: wait || 0, easing: 'ease-out', fill: 'both' }));
   const enter = (list, from) => list.map((n, i) => n.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 50, easing: 'cubic-bezier(.15,.7,.2,1)', fill: 'backwards' }));
   const freeze = (n, cls, top) => { n.classList.add(cls); n.style.top = top + 'px'; };
@@ -805,10 +838,10 @@
     if (prev && !calm) strip.scrollTo({ left: want, behavior: 'smooth' }); else strip.scrollLeft = want;
     placeMark(!prev || calm);
     if (!first) v.querySelector('h2').focus({ preventScroll: true });
+    relay.arrive(next);
     laySpine(v);
     all('.year', v).forEach(wireYear);
-    drawLoom();
-    if (calm) { spinTo(next); if (cam.w) fly(1); return; }
+    if (calm) { spinTo(next); if (cam.w) fly(1); watchWall(); return; }
 
     const set = cableSet(v);
     const [from, to] = [reach(oldSet, !!prev), reach(set, true)];
@@ -830,6 +863,7 @@
       thaw(old, prev ? 'gone' : 'under');
       if (next === 'experience' && innerWidth > 900) drop(true, true);
       if (next === 'certificates') settle();
+      if (next === 'lab') pulse();
       signal(all('.spine .flow', v).slice(0, 1), 60);
     });
   }
@@ -844,17 +878,29 @@
       document.getElementById(x.dataset.for).hidden = x !== b;
     });
     const menu = all('[data-open]', box);
-    const open = (b) => {
+    const open = (b, from) => {
+      const A = from.getBoundingClientRect();
       pick(b);
       box.classList.toggle('picked-one', !!b);
+      $('#labnow').textContent = b ? menu.find((m) => m.dataset.open === b.dataset.for).querySelector('b').textContent : '';
+      if (b && scrollY > 0) scrollTo(0, 0);
       laySpine(box);
-      if (b) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - 8;
       const pane = $(b ? '#' + b.dataset.for : '#l-start');
-      if (!calmNow() && !busy) pane.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.15,.7,.2,1)' });
+      if (calmNow() || busy) return;
+      // The chosen device grows into the exercise, or the exercise shrinks back into its device.
+      const to = b ? pane : menu.find((m) => m === from) || pane;
+      const B = to.getBoundingClientRect();
+      const skin = el('i', { cls: 'skin' });
+      layer.append(skin);
+      const at = (q) => ({ left: q.left + 'px', top: q.top + 'px', width: q.width + 'px', height: Math.min(q.height, innerHeight - q.top + 40) + 'px' });
+      const a1 = skin.animate([{ ...at(b ? A : B), opacity: 1 }, { ...at(b ? B : B), opacity: 1, offset: 0.72 }, { ...at(B), opacity: 0 }], { duration: b ? 460 : 10, easing: 'cubic-bezier(.3,0,.1,1)', fill: 'forwards' });
+      a1.onfinish = () => skin.remove();
+      pane.animate([{ opacity: 0 }, { opacity: 0, offset: b ? 0.4 : 0 }, { opacity: 1 }], { duration: b ? 480 : 260, easing: 'ease-out' });
+      if (!b) pulse();
     };
-    btns.forEach((b) => b.addEventListener('click', () => open(b)));
-    menu.forEach((m) => m.addEventListener('click', () => { const b = btns.find((x) => x.dataset.for === m.dataset.open); open(b); scrollTo(0, 0); b.focus({ preventScroll: true }); }));
-    $('#lab-all').addEventListener('click', () => { const b = btns.find((x) => x.getAttribute('aria-pressed') === 'true'); open(null); menu.find((m) => m.dataset.open === b.dataset.for).focus({ preventScroll: true }); });
+    btns.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') !== 'true') open(b, b); }));
+    menu.forEach((m) => m.addEventListener('click', () => { const b = btns.find((x) => x.dataset.for === m.dataset.open); open(b, m); b.focus({ preventScroll: true }); }));
+    $('#lab-all').addEventListener('click', () => { const b = btns.find((x) => x.getAttribute('aria-pressed') === 'true'); const m = menu.find((x) => x.dataset.open === b.dataset.for); open(null, m); m.focus({ preventScroll: true }); });
     pick(null);
   });
 
@@ -931,7 +977,7 @@
     const V = v.getBoundingClientRect();
     const x0 = parseFloat(getComputedStyle(v.querySelector('.body')).paddingLeft) + 20;
     const edge = v.querySelector('.deck').getBoundingClientRect().bottom - V.top;
-    const ways = all('[data-plug]', v).filter((b) => b.getClientRects().length).map((b) => {
+    const ways = all('[data-plug]', v).filter((b) => b.getClientRects().length && !b.closest('.wait')).map((b) => {
       const jack = b.querySelector('.jack');
       const k = (jack || b).getBoundingClientRect();
       const hang = b.dataset.plug === 'hang';
@@ -947,13 +993,14 @@
       ...ways.map((w) => g(svg('path', { class: 'core', d: w.d }), svg('rect', { class: 'plug', x: w.x - (w.jack ? 10 : 7), y: w.y - 9, width: w.jack ? 20 : 14, height: 18, rx: 3 }))),
       ...ways.map((w) => g(svg('path', { class: 'flow', d: w.d }))),
       g(svg('rect', { class: 'collar', x: x0 - 13, y: edge - 9, width: 26, height: 12, rx: 3 })));
-    if (v.id === 'vendors') drawLoom();
+    if (relay[v.id]) relay[v.id]();
   }
   function laySpine(v) {
     if (!v) return;
     const V = v.getBoundingClientRect();
     if (!V.width) return;
     if (v.id === 'experience' && innerWidth > 900) { layStairs(); return; }
+    if (v.id === 'contact') { relay.contact(); return; }
     if (v.querySelector('[data-plug]')) { layPlugs(v); return; }
     const spine = v.querySelector('.spine');
     const end = (v.querySelector('.year h3') || v.querySelector('.found')).getBoundingClientRect();
@@ -1219,9 +1266,7 @@
   const loomSvg = loom.querySelector('svg');
   const techBox = $('#techs');
   const nameBox = $('#names');
-  const wires = [];
-  let tech = 0;
-  let maker = -1;
+  const slim = () => innerWidth <= 900;
   const tq = market.map(([t], i) => el('button', { type: 'button', 'data-plug': 'left', 'aria-pressed': 'false', on: () => chooseTech(i) }, el('i', { cls: 'jack' }), el('span', { textContent: t })));
   // Every vendor has a fixed place, near the technologies it belongs to. The more technologies, the larger the name.
   const spots = vendors.map(([name]) => {
@@ -1229,114 +1274,155 @@
     return { name, on, at: on.reduce((a, b) => a + b, 0) / on.length };
   }).sort((a, b) => a.at - b.at);
   const ROWS = Math.ceil(spots.length / 4);
+  const colOf = (n) => [0, 2, 1, 3][n % 4];
   const nb = spots.map((v, i) => {
     const b = el('button', { type: 'button', 'aria-pressed': 'false', cls: v.on.length > 2 ? 'big' : v.on.length > 1 ? 'mid' : '', on: () => chooseVendor(i) }, el('span', { textContent: v.name }));
-    const col = [0, 2, 1, 3][i % 4];
-    // The four columns sit a quarter of a row apart, so a cable to the last column passes between the names before it.
-    b.style.gridArea = `${Math.floor(i / 4) * 4 + 1 + [0, 2, 1, 3][col]} / ${col + 1} / span 4 / span 1`;
+    // The four columns sit a quarter of a row apart, so a cable to the last column can pass between the names before it.
+    b.style.gridArea = `${Math.floor(i / 4) * 4 + 1 + [0, 2, 1, 3][colOf(i)]} / ${colOf(i) + 1} / span 4 / span 1`;
     return b;
   });
   nameBox.style.setProperty('--rows', ROWS * 4 + 3);
   techBox.append(...tq);
   nameBox.append(...nb);
-  const slim = () => innerWidth <= 900;
+  let tech = 0;
+  let maker = -1;
+  let pairs = [];
+  // A position that ignores running animations, so cables aim for where things will be.
+  const seat = (n, top) => { let x = 0, y = 0; for (let e = n; e && e !== top; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y, w: n.offsetWidth, h: n.offsetHeight }; };
+  const rope = (box, hairs) => {
+    const path = (cls) => svg('path', { class: cls });
+    const w = { case: path('case'), core: path('core'), flow: path('flow'), hairs: Array.from({ length: hairs }, () => path('hair')), from: svg('circle', { r: 3.5 }), to: svg('circle', { r: 5 }) };
+    box.hairs.append(...w.hairs); box.cases.append(w.case); box.cores.append(w.core); box.dots.append(w.from, w.to); box.flows.append(w.flow);
+    return w;
+  };
+  const ropeBox = (at) => { const b = {}; ['hairs', 'cases', 'cores', 'dots', 'flows'].forEach((k) => { b[k] = svg('g', { class: 'wire' }); at.append(b[k]); }); return b; };
+  // On the left the cables are dressed, as on every page. On the right they flow freely.
+  // There are always the same five cables. A new choice pulls them out and plugs them in somewhere else.
+  const ghost = svg('g', { class: 'wire ghost' });
+  loomSvg.append(ghost);
+  const loomBox = ropeBox(loomSvg);
+  const loomMove = springs((end) => drawLoom(end));
+  const wires = Array.from({ length: 5 }, (_, i) => {
+    const w = rope(loomBox, 3);
+    w.s = [loomMove.add(0, 210, 27), loomMove.add(0, 210, 27)];
+    // Four joints along the cable. The further out, the later it follows.
+    w.p = [0, 1, 2, 3].map((k) => [loomMove.add(0, 150 - k * 16 - i * 5, 20 - k), loomMove.add(0, 150 - k * 16 - i * 5, 19 - k)]);
+    w.live = false;
+    return w;
+  });
+  function goal(ji, ni, k, of) {
+    const a = seat(tq[ji], loom), b = seat(nb[ni], loom), N = seat(nameBox, loom);
+    const step = k - (of - 1) / 2;
+    const y2 = b.y + b.h / 2, x2 = b.x;
+    if (slim()) { const at = [x2, y2]; return { s: [a.x + 46 - step * 7, a.y + a.h - 1], p: [at, at, at, at] }; }
+    const gx = N.x - 4, wide = N.w / 4, row = N.h / (ROWS * 4 + 3) * 4, c = colOf(ni);
+    // Past the names in front of it, a cable weaves through the gaps between the rows.
+    const via = [[], [0], [0.25, -0.25], [-0.25, 0.25, 0]][c].map((q) => y2 + q * row);
+    return { s: [a.x + a.w, a.y + a.h / 2 + step * Math.min(5, (a.h - 12) / of)], p: [0, 1, 2, 3].map((q) => (q < c ? [gx + (q ? (q + 0.1) * wide : 0), via[q]] : c ? [x2, y2] : [q ? x2 : gx, y2])) };
+  }
+  function bend(S, P, lift, pull, small) {
+    const E = P[3];
+    if (small) { const h = E[1] - S[1]; return `M${S}C${S[0] + lift * 0.5} ${S[1] + h * (0.75 + pull)} ${E[0] - (E[0] - S[0]) * 0.62} ${E[1] + lift * 0.4} ${E}`; }
+    const g = P[0][0] - S[0];
+    let d = `M${S}C${S[0] + g * (0.6 + pull)} ${S[1] + lift} ${P[0][0] - g * (0.55 - pull)} ${P[0][1] - lift * 0.5} ${P[0]}`;
+    for (let i = 1; i < 4; i++) {
+      const [x, y] = P[i - 1], [X, Y] = P[i], dx = X - x;
+      if (Math.abs(dx) + Math.abs(Y - y) < 1) continue;
+      const a = x + dx * 0.4, m = (X - a) / 2, o = lift * 0.12;
+      d += `L${a} ${y}C${a + m} ${y + o} ${X - m} ${Y - o} ${X} ${Y}`;
+    }
+    return d;
+  }
+  function drawLoom(end) {
+    if (!loom.offsetWidth) return;
+    const small = slim();
+    wires.forEach((w) => {
+      const S = w.s.map((v) => v.x), P = w.p.map((q) => [q[0].x, q[1].x]), E = P[3];
+      const out = Math.hypot(E[0] - S[0], E[1] - S[1]) > 7;
+      [w.case, w.core, w.flow, ...w.hairs, w.from, w.to].forEach((n) => { n.style.display = out || w.live ? '' : 'none'; });
+      // Speed makes the cable swing.
+      const sag = Math.max(-90, Math.min(90, -w.p[3][1].v * 0.05));
+      const d = bend(S, P, sag, 0, small);
+      [w.case, w.core, w.flow].forEach((n) => n.setAttribute('d', d));
+      w.hairs.forEach((n, h) => n.setAttribute('d', bend(S, P, [-40, 30, 64][h] * (small ? 0.4 : 1) + sag * (1 + h * 0.5), [0.1, -0.12, 0.18][h], small)));
+      [[w.from, S], [w.to, E]].forEach(([n, q]) => { n.setAttribute('cx', q[0]); n.setAttribute('cy', q[1]); });
+      if (w.live && (end || Math.hypot(E[0] - w.p[3][0].to, E[1] - w.p[3][1].to) < 16)) nb[w.ni].classList.add('on');
+    });
+  }
+  function aimLoom() {
+    const left = [...pairs];
+    const free = new Set(wires);
+    // Cables that can stay, stay. The others take the nearest free socket.
+    const take = (test) => [...free].forEach((w) => { const i = left.findIndex((q) => w.live && test(w, q)); if (i >= 0) { free.delete(w); w.next = left.splice(i, 1)[0]; } });
+    take((w, q) => w.ni === q[1] && w.ji === q[0]);
+    take((w, q) => w.ni === q[1]);
+    left.forEach((q) => {
+      const b = seat(nb[q[1]], loom);
+      const w = [...free].sort((m, n) => n.live - m.live || Math.hypot(m.p[3][0].x - b.x, m.p[3][1].x - b.y) - Math.hypot(n.p[3][0].x - b.x, n.p[3][1].x - b.y))[0];
+      free.delete(w); w.next = q;
+    });
+    wires.forEach((w) => {
+      const q = w.next;
+      const home = seat(tq[q ? q[0] : tech], loom);
+      w.next = null;
+      if (!q) {
+        // Not needed now: back into the technology.
+        w.live = false;
+        const at = slim() ? [home.x + 46, home.y + home.h - 1] : [home.x + home.w, home.y + home.h / 2];
+        [...w.p, w.s].forEach((v) => { loomMove.aim(v[0], at[0]); loomMove.aim(v[1], at[1]); });
+        return;
+      }
+      const mates = pairs.filter((x) => x[0] === q[0]);
+      const G = goal(q[0], q[1], mates.indexOf(q), mates.length);
+      if (!w.live && Math.hypot(w.p[3][0].x - w.s[0].x, w.p[3][1].x - w.s[1].x) < 7) [...w.p, w.s].forEach((v) => { v[0].x = G.s[0]; v[1].x = G.s[1]; v[0].v = v[1].v = 0; });
+      w.live = true; w.ji = q[0]; w.ni = q[1];
+      w.s.forEach((v, k) => loomMove.aim(v, G.s[k]));
+      w.p.forEach((v, i) => v.forEach((z, k) => loomMove.aim(z, G.p[i][k])));
+    });
+  }
+  function plugIn(next, quick) {
+    pairs = next;
+    const want = new Set(pairs.map((q) => q[1]));
+    nb.forEach((b, i) => { b.classList.toggle('near', want.has(i)); if (!want.has(i)) b.classList.remove('on'); });
+    ghost.replaceChildren();
+    aimLoom();
+    if (quick || calmNow() || busy) { loomMove.rest(); return; }
+    loomMove.go();
+    const flows = all('#vendors .spine .flow');
+    signal([...new Set(pairs.map((x) => x[0]))].map((i) => flows[i]).filter(Boolean), 0);
+    clearTimeout(plugIn.t);
+    plugIn.t = setTimeout(() => signal(wires.filter((w) => w.live).map((w) => w.flow), 0), 620);
+  }
+  relay.vendors = () => loomMove.lay(aimLoom);
+  extra.vendors = (put, cores) => wires.filter((w) => w.live).forEach((w) => {
+    const at = cores[w.ji] ? cores[w.ji].getTotalLength() : 0;
+    put([w.case, w.core, ...w.hairs], at, (p) => [[w.from, at], [w.to, at + p.getTotalLength()]]);
+  });
+  function light(techs, pressed) {
+    tq.forEach((b, i) => { b.classList.toggle('on', techs.includes(i)); b.classList.remove('also'); b.setAttribute('aria-pressed', String(b === pressed)); });
+    nb.forEach((b) => b.setAttribute('aria-pressed', String(b === pressed)));
+  }
   // On a small screen the vendors open under the chosen technology.
   function placeNames() {
     const want = slim() ? tq[tech] : techBox;
     if (nameBox.previousElementSibling !== want) want.after(nameBox);
   }
-  // On the left the cables are dressed, as on every page. On the right they flow freely, each with a few loose fibres beside it.
-  function drawLoom(swing = 0, phase = 0) {
-    const M = loom.getBoundingClientRect();
-    if (!M.width) return;
-    const gx = nameBox.getBoundingClientRect().left - M.left - 4;
-    const small = slim();
-    const wide = nameBox.offsetWidth / 4;
-    const row = nameBox.offsetHeight / (ROWS * 4 + 3) * 4;
-    const fan = new Map();
-    wires.forEach((w) => fan.set(w.ji, (fan.get(w.ji) || 0) + 1));
-    const used = new Map();
-    wires.forEach((w, n) => {
-      const a = tq[w.ji].getBoundingClientRect();
-      const b = nb[w.ni].getBoundingClientRect();
-      const of = fan.get(w.ji);
-      const k = used.get(w.ji) || 0;
-      used.set(w.ji, k + 1);
-      const step = (k - (of - 1) / 2);
-      const x2 = b.left - M.left, y2 = b.top + b.height / 2 - M.top;
-      const sway = swing * Math.sin(phase + n * 0.9);
-      let x1, y1, flow;
-      if (small) {
-        x1 = a.left - M.left + 46 - step * 7; y1 = a.bottom - M.top - 1;
-        const h = y2 - y1;
-        flow = (lift, pull) => `M${x1} ${y1}C${x1 + lift * 0.5 + sway} ${y1 + h * (0.75 + pull)} ${x2 - (x2 - x1) * 0.62} ${y2 + lift * 0.4 + sway * 0.5} ${x2} ${y2}`;
-      } else {
-        x1 = a.right - M.left; y1 = a.top + a.height / 2 - M.top + step * Math.min(5, (a.height - 12) / of);
-        const g = gx - x1;
-        flow = (lift, pull) => {
-          // Past the names in front of it, the cable weaves through the gaps between the rows.
-          const via = [[], [0], [0.25, -0.25], [-0.25, 0.25, 0]][w.col].map((k) => y2 + k * row);
-          let y = via.length ? via[0] : y2;
-          let d = `M${x1} ${y1}C${x1 + g * (0.6 + pull)} ${y1 + lift + sway} ${gx - g * (0.55 - pull)} ${y - lift * 0.5 - sway * 0.6} ${gx} ${y}`;
-          const out = lift * 0.12;
-          [...via.slice(1), ...(via.length ? [y2] : [])].forEach((to, c) => {
-            const a1 = gx + c * wide + wide * 0.5, b1 = gx + (c + 1) * wide + (c === via.length - 1 ? 4 : wide * 0.1);
-            d += `L${a1} ${y}C${a1 + (b1 - a1) * 0.5} ${y + out} ${b1 - (b1 - a1) * 0.5} ${to - out} ${b1} ${to}`;
-            y = to;
-          });
-          return d;
-        };
-      }
-      [w.case, w.core, w.flow].forEach((p) => p.setAttribute('d', flow(0, 0)));
-      w.hairs.forEach((p, h) => p.setAttribute('d', flow([-40, 30, 64][h] * (small ? 0.4 : 1) + sway * (h + 1) * 0.5, [0.1, -0.12, 0.18][h])));
-      [[w.from, x1, y1], [w.to, x2, y2]].forEach(([q, x, y]) => { q.setAttribute('cx', x); q.setAttribute('cy', y); });
-    });
-  }
-  // Cables that were just plugged in swing a little, then settle.
-  let swinging = 0;
-  function swing() {
-    cancelAnimationFrame(swinging);
-    if (calmNow()) return;
-    const t0 = performance.now();
-    const go = (now) => {
-      const t = Math.max(0, now - t0) / 1900;
-      if (t >= 1 || busy) { drawLoom(); return; }
-      drawLoom(30 * Math.min(1, t * 6) * (1 - t) ** 2, t * 13);
-      swinging = requestAnimationFrame(go);
-    };
-    swinging = requestAnimationFrame(go);
-  }
-  function plugIn(pairs, quick) {
-    const path = (cls) => svg('path', { class: cls });
-    wires.length = 0;
-    wires.push(...pairs.map(([ji, ni]) => ({ ji, ni, col: [0, 2, 1, 3][ni % 4], case: path('case'), core: path('core'), flow: path('flow'), hairs: [0, 1, 2].map(() => path('hair')), from: svg('circle', { r: 3.5 }), to: svg('circle', { r: 5 }) })));
-    const layer1 = (pick) => svg('g', { class: 'wire' }, ...wires.flatMap(pick));
-    loomSvg.replaceChildren(layer1((w) => w.hairs), layer1((w) => w.case), layer1((w) => w.core), layer1((w) => [w.from, w.to]), layer1((w) => w.flow));
-    drawLoom();
-    if (quick || calmNow()) return;
-    wires.forEach((w, n) => { grow([w.case, w.core], 520, n * 35); grow(w.hairs, 760, 80 + n * 35); pop([w.to], 480 + n * 35); });
-    swing();
-    const flows = all('#vendors .spine .flow');
-    signal([...new Set(pairs.map((x) => x[0]))].map((i) => flows[i]).filter(Boolean), 0);
-    signal(wires.map((w) => w.flow), 460);
-  }
-  function light(techs, names, pressed) {
-    tq.forEach((b, i) => { b.classList.toggle('on', techs.includes(i)); b.classList.remove('also'); b.setAttribute('aria-pressed', String(b === pressed)); });
-    nb.forEach((b, i) => { b.classList.toggle('on', names.includes(i)); b.setAttribute('aria-pressed', String(b === pressed)); });
-  }
   function chooseTech(i, quick) {
     const was = tq.map((b) => b.getBoundingClientRect().top);
-    const changed = i !== tech;
+    const moved = i !== tech;
     tech = i; maker = -1;
+    showTrail(-1);
     const names = spots.flatMap((v, n) => (v.on.includes(i) ? [n] : []));
     placeNames();
-    light([i], names, tq[i]);
-    if (slim() && !quick && changed && !calmNow()) {
-      // The list closes up and opens again around the chosen line, and the cables stay plugged in.
-      const moves = tq.map((b, n) => b.animate([{ transform: `translateY(${was[n] - b.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,0,.1,1)' }));
-      fade([nameBox], true, 300, 120).forEach((a) => { a.onfinish = () => a.cancel(); });
+    light([i], tq[i]);
+    nb.forEach((b, n) => b.classList.toggle('near', names.includes(n)));
+    const roll = slim() && !quick && moved && !calmNow() && !busy;
+    if (roll) {
+      // The line under the finger stays there, if the page can scroll that far. The others make room.
+      scrollBy(0, tq[i].getBoundingClientRect().top - was[i]);
+      const moves = tq.map((b, n) => b.animate([{ transform: `translateY(${was[n] - b.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,0,.1,1)' }));
       const go = () => { if (busy) return; laySpine($('#vendors')); if (moves[0].playState === 'running') requestAnimationFrame(go); };
-      go();
+      requestAnimationFrame(go);
     } else if (slim()) laySpine($('#vendors'));
     plugIn(names.map((n) => [i, n]), quick);
   }
@@ -1345,148 +1431,442 @@
     if (maker === n) { chooseTech(tech); return; }
     maker = n;
     const on = spots[n].on;
+    showTrail(n);
     if (slim()) {
       nb.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
       tq.forEach((b, i) => b.classList.toggle('also', i !== tech && on.includes(i)));
       return;
     }
-    light(on, [n], nb[n]);
+    light(on, nb[n]);
     plugIn(on.map((i) => [i, n]));
   }
-  chooseTech(0, true);
-  let wasSlim = slim();
-  const loomRO = new ResizeObserver(() => {
-    if (slim() !== wasSlim) { wasSlim = slim(); chooseTech(tech, true); }
-    drawLoom();
-  });
-  loomRO.observe(loom);
+  // A faint preview while the mouse is over a technology or a vendor.
+  const hint = (list) => { if (slim() || touch || calmNow()) return; ghost.replaceChildren(...list.map(([j, n]) => { const G = goal(j, n, 0, 1); return svg('path', { class: 'hair', d: bend(G.s, G.p, 0, 0, false) }); })); };
+  tq.forEach((b, i) => { b.addEventListener('pointerenter', () => { if (!b.classList.contains('on')) hint(spots.flatMap((v, n) => (v.on.includes(i) ? [[i, n]] : []))); }); b.addEventListener('pointerleave', () => ghost.replaceChildren()); });
+  nb.forEach((b, n) => { b.addEventListener('pointerenter', () => { if (maker !== n) hint(spots[n].on.map((j) => [j, n])); }); b.addEventListener('pointerleave', () => ghost.replaceChildren()); });
 
-  /* ---------- Tools: one chassis, six cards. The chosen card opens and its ports show their names. ---------- */
-  const blades = all('#bay .blade');
-  const bladeBtn = blades.map((b) => b.querySelector('button'));
-  function openBlade(i, quick) {
-    if (blades[i].classList.contains('open')) return;
-    const was = blades.map((b) => b.offsetHeight);
-    blades.forEach((b, n) => { b.classList.toggle('open', n === i); bladeBtn[n].setAttribute('aria-expanded', String(n === i)); });
-    if (quick || calmNow()) { laySpine($('#tools')); return; }
-    if (slim()) blades.forEach((b, n) => { const h = b.offsetHeight; if (h !== was[n]) b.animate([{ height: was[n] + 'px' }, { height: h + 'px' }], { duration: 380, easing: 'cubic-bezier(.3,0,.1,1)' }); });
-    all('li', blades[i]).forEach((li, n) => li.firstElementChild.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 130 + n * 22, easing: 'ease-out', fill: 'backwards' }));
-    setTimeout(() => signal([all('#tools .spine .flow')[i]].filter(Boolean), 0), 400);
-  }
-  blades.forEach((b, i) => {
-    bladeBtn[i].append(el('span', { cls: 'gp', textContent: all('li', b).length + ' tools' }));
-    bladeBtn[i].addEventListener('click', () => openBlade(i));
-    spineRO.observe(b);
+  /* From a vendor to the evidence: its certificates and projects. Only shown when there are any. */
+  const trail = $('#trail');
+  const termOf = (name) => ({ Fortinet: 'Forti' })[name] || name;
+  const projectText = (p) => [p.title, p.tech, p.about, ...p.work, ...(p.steps || []).flat(), p.result || ''].join(' ');
+  const provenBy = (name) => ({
+    certs: certs.filter((c) => c.issuer === name).length,
+    jobs: projects.filter((p) => projectText(p).toLowerCase().split(/[^a-z0-9]+/).join(' ').match(new RegExp('\\b' + termOf(name).toLowerCase()))).length
   });
-  openBlade(0, true);
+  function showTrail(n) {
+    trail.replaceChildren();
+    if (n < 0) return;
+    const name = spots[n].name, have = provenBy(name);
+    const go = (count, one, many, act) => (count ? [el('button', { type: 'button', on: act, textContent: count + ' ' + (count === 1 ? one : many) })] : []);
+    const list = [...go(have.certs, 'certificate', 'certificates', () => { pickIssuer(name); location.hash = 'certificates'; }),
+      ...go(have.jobs, 'project', 'projects', () => { findProjects(termOf(name)); location.hash = 'projects'; })];
+    if (!list.length) return;
+    trail.append(el('b', { textContent: name }), ...list);
+    if (slim()) nb[n].after(trail); else $('#vendors .top').append(trail);
+    if (slim()) laySpine($('#vendors'));
+    if (!calmNow()) enter(list, 'translateX(-10px)');
+  }
+  function findProjects(q) {
+    want.q = q; want.all = true; want.sector = want.solution = '';
+    $('#q').value = q;
+    ['#f-sector', '#f-solution'].forEach((id) => all('button', $(id)).forEach((b, i) => b.setAttribute('aria-pressed', String(!i))));
+    $('#sift').textContent = 'Filter'; $('#sift').classList.remove('on');
+    openRows.clear();
+    listProjects();
+  }
+
+  /* ---------- Tools: the work as a wheel ---------- */
+  const cycle = $('#cycle');
+  const stages = all('.stage', cycle);
+  const SEG = 360 / stages.length;
+  const wheel = el('div', { cls: 'wheel', 'data-plug': 'left' });
+  const ringSvg = svg('svg', { viewBox: '-250 -250 500 500', 'aria-hidden': 'true' });
+  const spinner = svg('g');
+  ringSvg.append(spinner);
+  // Each part of the ring points to the next one.
+  const onRing = (deg, rad) => { const a = deg * Math.PI / 180; return (Math.sin(a) * rad).toFixed(1) + ' ' + (-Math.cos(a) * rad).toFixed(1); };
+  const arcs = stages.map((x, i) => {
+    const a = i * SEG - SEG / 2 + 1.2, b = a + SEG - 2.4, tip = 7;
+    const n = svg('path', { class: 'arc', d: `M${onRing(a, 248)}A248 248 0 0 1 ${onRing(b, 248)}L${onRing(b + tip, 198)}L${onRing(b, 148)}A148 148 0 0 0 ${onRing(a, 148)}L${onRing(a + tip, 198)}Z` });
+    n.addEventListener('click', () => { if (!drag.moved) choose(i); });
+    spinner.append(n);
+    return n;
+  });
+  const hubText = el('div', { cls: 'hubtext', 'aria-hidden': 'true' }, el('b'), el('p'));
+  const tags = stages.map((x, i) => el('button', { type: 'button', 'aria-pressed': 'false', 'aria-controls': x.id, textContent: x.dataset.name, on: () => { if (!drag.moved) choose(i); } }));
+  const tagBox = el('div', { cls: 'tags', role: 'group', 'aria-label': 'Steps of the work' }, ...tags);
+  wheel.append(ringSvg, hubText, tagBox, el('i', { cls: 'jack' }), el('i', { cls: 'out' }));
+  const fanSvg = svg('svg', { class: 'fan', 'aria-hidden': 'true' });
+  cycle.prepend(fanSvg, wheel);
+  cycle.classList.add('turns');
+  const fanBox = ropeBox(fanSvg);
+  const fanMove = springs((end) => drawFan(end));
+  const rot = fanMove.add(0, 95, 15);
+  const MOST = Math.max(...stages.map((x) => all('li', x).length));
+  const fan = Array.from({ length: MOST }, () => { const w = rope(fanBox, 1); w.x = fanMove.add(0, 190, 24); w.y = fanMove.add(0, 190, 24); w.live = false; return w; });
+  let step6 = 0;
+  const front = () => (slim() ? 180 : 90);
+  function drawFan(end) {
+    if (!cycle.offsetWidth) return;
+    spinner.setAttribute('transform', `rotate(${rot.x})`);
+    const R = wheel.offsetWidth / 2;
+    tags.forEach((t, i) => { const a = (i * SEG + rot.x) * Math.PI / 180; t.style.transform = `translate(-50%,-50%) translate(${(Math.sin(a) * R * 0.805).toFixed(1)}px,${(-Math.cos(a) * R * 0.805).toFixed(1)}px)`; });
+    const small = slim(), W = seat(wheel, cycle);
+    const x1 = small ? W.x + W.w / 2 : W.x + W.w + 8, y1 = small ? W.y + W.h + 2 : W.y + W.h / 2;
+    const items = all('li', stages[step6]);
+    fan.forEach((w, i) => {
+      const sy = small ? y1 : y1 + (i - (items.length - 1) / 2) * 2.4;
+      const X = w.x.x, Y = w.y.x, m = X - x1;
+      const show = w.live || Math.abs(m) + Math.abs(Y - y1) > 8;
+      [w.case, w.core, w.flow, ...w.hairs, w.from, w.to].forEach((n) => { n.style.display = show && !(small && i) ? '' : 'none'; });
+      const d = (o) => (small ? `M${x1} ${y1}V${Y}` : `M${x1} ${sy}C${x1 + m * 0.55} ${sy + o} ${X - m * 0.6} ${Y - o} ${X} ${Y}`);
+      [w.case, w.core, w.flow].forEach((n) => n.setAttribute('d', d(-w.y.v * 0.03)));
+      w.hairs.forEach((n) => n.setAttribute('d', d((i % 2 ? -1 : 1) * 26)));
+      [[w.from, x1, sy], [w.to, X, Y]].forEach(([n, a, b]) => { n.setAttribute('cx', a); n.setAttribute('cy', b); });
+      if (w.live && !small && (end || (!w.x.next && Math.abs(w.x.to - X) < 14))) items[i].classList.add('lit');
+    });
+  }
+  function aimFan(wait) {
+    const small = slim(), W = seat(wheel, cycle);
+    const items = all('li', stages[step6]);
+    const x1 = small ? W.x + W.w / 2 : W.x + W.w + 8, y1 = small ? W.y + W.h + 2 : W.y + W.h / 2;
+    fan.forEach((w, i) => {
+      const li = items[i];
+      w.live = small ? !i : !!li;
+      if (small && !i) { const b = seat(stages[step6], cycle); w.x.to = x1; w.x.next = null; fanMove.aim(w.y, b.y, wait, y1); return; }
+      if (!li || small) { fanMove.aim(w.x, x1); fanMove.aim(w.y, y1); return; }
+      const b = seat(li, cycle);
+      fanMove.aim(w.x, b.x + 4, wait && wait + i * 34, x1 + 34);
+      fanMove.aim(w.y, b.y + b.h / 2, wait && wait + i * 34, y1 + (i - items.length / 2) * 3);
+    });
+  }
+  function choose(i, quick) {
+    const before = stages[step6];
+    const same = i === step6;
+    step6 = i;
+    const to = front() - i * SEG;
+    rot.to = to + Math.round((rot.x - to) / 360) * 360;
+    arcs.forEach((n, k) => n.classList.toggle('on', k === i));
+    tags.forEach((n, k) => n.setAttribute('aria-pressed', String(k === i)));
+    const calm = quick || calmNow() || busy;
+    if (!same || quick) {
+      stages.forEach((x, k) => { x.classList.toggle('open', k === i); all('li', x).forEach((li) => li.classList.remove('lit')); });
+      hubText.firstChild.textContent = stages[i].querySelector('h3').textContent;
+      hubText.lastChild.textContent = stages[i].querySelector('p').textContent;
+      if (!calm) {
+        fade([hubText], true, 320, 120).forEach((a) => { a.onfinish = () => a.cancel(); });
+        if (slim()) {
+          all('li', stages[i]).forEach((li, k) => setTimeout(() => { if (step6 === i) li.classList.add('lit'); }, 330 + k * 34));
+          if (before !== stages[i]) { const a = before.lastHeight || stages[i].offsetHeight, b = stages[i].offsetHeight; if (a !== b) stages[i].animate([{ height: a + 'px' }, { height: b + 'px' }], { duration: 320, easing: 'cubic-bezier(.3,0,.1,1)' }); }
+        }
+      }
+      stages[i].lastHeight = stages[i].offsetHeight;
+      stages.forEach((x) => { x.lastHeight = stages[i].offsetHeight; });
+      if (!calm) signal(all('#tools .spine .flow'), 0);
+    }
+    aimFan(calm || same ? 0 : 300);
+    if (calm) { fanMove.rest(); all('li', stages[i]).forEach((li) => li.classList.add('lit')); return; }
+    fanMove.go();
+    if (!same) { clearTimeout(choose.t); choose.t = setTimeout(() => signal(fan.filter((w) => w.live).map((w) => w.flow), 0), 900); }
+  }
+  // Turn it by hand. Up and down still scrolls the page on a touch screen.
+  const drag = { on: false, moved: false, a: 0, t: 0, v: 0 };
+  const angleAt = (e) => { const b = wheel.getBoundingClientRect(); return Math.atan2(e.clientX - b.left - b.width / 2, -(e.clientY - b.top - b.height / 2)) * 180 / Math.PI; };
+  wheel.addEventListener('pointerdown', (e) => { if (e.button) return; drag.on = true; drag.moved = false; drag.a = angleAt(e); drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp; drag.v = 0; });
+  wheel.addEventListener('pointermove', (e) => {
+    if (!drag.on) return;
+    if (!drag.moved) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.moved = true; drag.a = angleAt(e); drag.t = e.timeStamp; wheel.setPointerCapture(e.pointerId); wheel.classList.add('held'); }
+    let d = angleAt(e) - drag.a;
+    d = ((d + 540) % 360) - 180;
+    drag.a += d;
+    const dt = Math.max(1, e.timeStamp - drag.t);
+    drag.v = drag.v * 0.6 + (d / dt) * 0.4;
+    drag.t = e.timeStamp;
+    rot.x += d; rot.to = rot.x; rot.v = 0; rot.next = null;
+    drawFan(false);
+  });
+  const let6 = (e) => {
+    if (!drag.on) return;
+    drag.on = false;
+    wheel.classList.remove('held');
+    if (!drag.moved) return;
+    const far = rot.x + (e.timeStamp - drag.t < 60 ? drag.v : 0) * 160;
+    rot.v = e.timeStamp - drag.t < 60 ? drag.v * 400 : 0;
+    const n = Math.round((front() - far) / SEG), old = rot.x;
+    rot.x = far;
+    choose(((n % stages.length) + stages.length) % stages.length);
+    rot.x = old;
+    if (calmNow()) fanMove.rest();
+    setTimeout(() => { drag.moved = false; }, 0);
+  };
+  wheel.addEventListener('pointerup', let6);
+  wheel.addEventListener('pointercancel', let6);
+  relay.tools = () => { const to = front() - step6 * SEG; fanMove.lay(() => { rot.to = to + Math.round((rot.x - to) / 360) * 360; aimFan(0); }); };
+  extra.tools = (put, cores) => fan.filter((w) => w.live).forEach((w) => {
+    const start = (cores[0] ? cores[0].getTotalLength() : 0) + 60;
+    put([w.case, w.core, ...w.hairs].filter((p) => p.style.display !== 'none'), start, (p) => [[w.from, start], [w.to, start + p.getTotalLength()]]);
+  });
+  choose(0, true);
 
   /* ---------- Certificates: a wall of frames, each hanging from the cable ---------- */
   const whole = (d) => String(d) + '-99-99'.slice(String(d).length - 4);
   const certs = (Array.isArray(window.CERTIFICATES) ? window.CERTIFICATES : []).map((c, i) => ({ ...c, i })).sort((a, b) => whole(b.date).localeCompare(whole(a.date)) || a.i - b.i);
   const wall = $('#wall');
+  const rest = $('#rest');
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const longDate = (d) => { const [y, m, day] = String(d).split('-'); return (m ? MONTHS[m - 1] + ' ' : '') + (day ? Number(day) + ', ' : '') + y; };
-  // Without a picture, the frame holds the name of the certificate in large type.
-  const picture = (c, alt) => (c.image
-    ? el('img', { src: 'assets/certificates/' + c.image, alt, width: 1600, height: 1132, decoding: 'async' })
-    : el('span', { cls: 'plate', 'aria-hidden': 'true' }, el('b', { textContent: c.code }), el('span', { textContent: c.title })));
+  const picture = (c, alt) => el('img', { src: 'assets/certificates/' + c.image, alt, width: 1600, height: 1132, decoding: 'async', draggable: false });
   certs.forEach((c) => {
+    const year = String(c.date).slice(0, 4);
+    // Without a picture yet: one line in the list below the wall.
+    if (!c.image) { c.li = el('li', {}, el('b', { textContent: c.code }), ' ', el('span', { textContent: c.title }), ' ', el('em', { textContent: c.issuer + ', ' + year })); return; }
     const pic = picture(c, '');
-    if (c.image) pic.loading = 'lazy';
+    pic.loading = 'lazy';
     c.btn = el('button', { type: 'button', 'data-plug': 'hang', 'aria-haspopup': 'dialog', on: () => lookAt(c, true) }, el('i', { cls: 'jack' }), el('span', { cls: 'frame' }, pic),
-      el('b', { textContent: c.code }), ' ', el('span', { cls: 'ct', textContent: c.title }), ' ', el('span', { cls: 'cm', textContent: c.issuer + ', ' + String(c.date).slice(0, 4) }));
+      el('b', { textContent: c.code }), ' ', el('span', { cls: 'ct', textContent: c.title }), ' ', el('span', { cls: 'cm', textContent: c.issuer + ', ' + year }));
     c.li = el('li', {}, c.btn);
     c.btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sway(c.btn, 1.1, 0); });
   });
-  let onWall = certs;
+  let onWall = [];
   // A frame swings from its socket and comes to rest.
   function sway(n, deg, delay) {
     if (calmNow() || busy || n.getAnimations().length) return;
     n.animate([0, 1, -0.66, 0.38, -0.2, 0.08, 0].map((k) => ({ transform: `rotate(${k * deg}deg)`, easing: 'ease-in-out' })), { duration: 1500, delay });
   }
-  function settle() { onWall.forEach((c, i) => { if (c.btn.getBoundingClientRect().top < innerHeight) sway(c.btn, i % 2 ? -1.5 : 1.5, i * 45); }); }
+  function settle() { onWall.forEach((c, i) => { if (!c.li.classList.contains('wait') && c.btn.getBoundingClientRect().top < innerHeight) sway(c.btn, i % 2 ? -1.5 : 1.5, i * 45); }); watchWall(); }
+  // Further down, the cable reaches the next row when the reader does, and the frames are hung one by one.
+  const wallIO = new IntersectionObserver((es) => {
+    if (busy) return;
+    const now = es.filter((e) => e.isIntersecting).map((e) => e.target);
+    if (!now.length) return;
+    now.forEach((li) => { wallIO.unobserve(li); li.classList.remove('wait'); });
+    const v = $('#certificates');
+    laySpine(v);
+    if (calmNow()) return;
+    const plugged = all('[data-plug]', v).filter((b) => b.getClientRects().length && !b.closest('.wait'));
+    const cases = all('.spine .case', v), cores = all('.spine .core', v), plugs = all('.spine .plug', v);
+    now.forEach((li, k) => {
+      const i = plugged.indexOf(li.querySelector('[data-plug]') || li);
+      if (!cores[i]) return;
+      const len = cores[i].getTotalLength(), old = Math.max(0, len - 700);
+      [cases[i], cores[i]].forEach((p) => p.animate([{ strokeDasharray: `${old} ${len}` }, { strokeDasharray: `${len} ${len}` }], { duration: 480, delay: k * 70, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'backwards' }));
+      pop([plugs[i]], 420 + k * 70);
+      li.animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 240 + k * 70, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+      const b = li.querySelector('button');
+      if (b) setTimeout(() => sway(b, k % 2 ? -1.6 : 1.6, 0), 640 + k * 70);
+    });
+  }, { rootMargin: '0px 0px -60px 0px' });
+  function watchWall() { wallIO.disconnect(); all('.wait', $('#certificates')).forEach((n) => wallIO.observe(n)); }
+  function hold(all1) { const line = innerHeight - 40; [...onWall.map((c) => c.li), rest].forEach((n) => n.classList.toggle('wait', !all1 && !calmNow() && n.getBoundingClientRect().top + scrollY > line)); }
+  addEventListener('beforeprint', () => { hold(true); });
   function hang(from) {
-    onWall = certs.filter((c) => !from || c.issuer === from);
-    const big = onWall.length > 3 ? onWall.find((c) => c.star && c.image) || onWall.find((c) => c.image) : null;
-    const order = onWall.filter((c) => c !== big);
-    if (big) order.splice(2, 0, big);
-    onWall = order;
-    certs.forEach((c) => c.li.classList.toggle('large', c === big));
+    const pick = certs.filter((c) => !from || c.issuer === from);
+    const list = pick.filter((c) => c.image);
+    const bare = pick.filter((c) => !c.image);
+    const big = list.length > 5 ? list.find((c) => c.star) || list[0] : null;
+    onWall = list.filter((c) => c !== big);
+    if (big) onWall.splice(2, 0, big);
+    list.forEach((c) => c.li.classList.toggle('large', c === big));
+    wall.classList.toggle('few', !big);
+    wall.hidden = !list.length;
     wall.replaceChildren(...onWall.map((c) => c.li));
+    rest.hidden = !bare.length;
+    rest.querySelector('h3').textContent = list.length ? 'More certificates' : 'Certificates';
+    rest.querySelector('ul').replaceChildren(...bare.map((c) => c.li));
+    hold(shown !== 'certificates');
     laySpine($('#certificates'));
   }
+  // The rows below the fold can only be known once the page is on screen.
+  relay.arrive = (id) => { if (id === 'certificates') { hold(false); } };
   const issuers = [...new Set(certs.map((c) => c.issuer))];
-  const fromBtn = (v) => el('button', { type: 'button', 'aria-pressed': String(!v), on: (e) => {
-    all('button', $('#c-from')).forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+  function pickIssuer(v) {
+    all('button', $('#c-from')).forEach((b, i) => b.setAttribute('aria-pressed', String((['', ...issuers][i]) === v)));
+    const open = shown === 'certificates' && !calmNow() && !busy;
     const was = new Map(onWall.map((c) => [c, c.btn.getBoundingClientRect()]));
     hang(v);
-    if (calmNow()) return;
-    onWall.forEach((c, i) => {
+    watchWall();
+    if (!open) return;
+    onWall.forEach((c) => {
+      if (c.li.classList.contains('wait')) return;
       const a = was.get(c), b = c.btn.getBoundingClientRect();
-      c.li.animate(a ? [{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.3,0,.1,1)' });
+      c.li.animate(a && a.width ? [{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.3,0,.1,1)' });
     });
     const t0 = performance.now();
     const go = () => { if (busy) return; laySpine($('#certificates')); if (performance.now() - t0 < 480) requestAnimationFrame(go); else settle(); };
     go();
-  } }, v || 'All', el('i', { textContent: certs.filter((c) => !v || c.issuer === v).length }));
-  $('#c-from').append(...['', ...issuers].map(fromBtn));
+  }
+  $('#c-from').append(...['', ...issuers].map((v) => el('button', { type: 'button', 'aria-pressed': String(!v), on: () => pickIssuer(v) }, v || 'All', el('i', { textContent: certs.filter((c) => !v || c.issuer === v).length }))));
   hang('');
 
-  /* One certificate up close. It grows out of its frame and goes back into it. */
+  /* One certificate up close. It grows out of its frame, can be pulled to the next one, and goes back into its frame. */
   const viewer = $('#viewer');
-  const shot = el('div', { cls: 'shot' });
+  const strip3 = el('div', { cls: 'strip3' });
+  const shot = el('div', { cls: 'shot' }, strip3);
   const facts = el('div', { cls: 'facts' });
   const arrow = (d) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d }));
-  const turn = (by) => { const n = onWall.length; lookAt(onWall[(onWall.indexOf(seen) + by + n) % n], false, by); };
   const pos = el('span', { cls: 'pos' });
-  const vbar = el('div', { cls: 'vbar' },
+  viewer.append(shot, el('div', { cls: 'side' }, facts, el('div', { cls: 'vbar' },
     el('button', { type: 'button', 'aria-label': 'Previous certificate', on: () => turn(-1) }, arrow('M15 5l-7 7 7 7')), pos,
     el('button', { type: 'button', 'aria-label': 'Next certificate', on: () => turn(1) }, arrow('M9 5l7 7-7 7')),
-    el('button', { type: 'button', cls: 'shut', textContent: 'Close', on: () => putBack() }));
-  viewer.append(shot, el('div', { cls: 'side' }, facts, vbar));
+    el('button', { type: 'button', cls: 'shut', textContent: 'Close', on: () => putBack() }))));
   let seen = null;
+  let going = 0;
+  const pull = springs((end) => {
+    const w = shot.clientWidth + 40;
+    const drop = Math.max(0, pullY.x);
+    strip3.style.transform = `translate(${pullX.x}px,${pullY.x}px) scale(${1 - Math.min(0.25, drop / 1600)})`;
+    viewer.style.setProperty('--dim', String(1 - Math.min(0.75, drop / 420)));
+    if (end) viewer.classList.remove('falling');
+    if (end && going) { const by = going; going = 0; pullX.x = pullX.to = 0; show3(onWall[(onWall.indexOf(seen) + by + onWall.length) % onWall.length]); strip3.style.transform = ''; }
+    else if (going && Math.abs(pullX.x) > w - 1) pullX.x = pullX.to;
+  });
+  const pullX = pull.add(0, 170, 25), pullY = pull.add(0, 170, 25);
+  const here = () => strip3.querySelector('.here > *');
+  function show3(c) {
+    seen = c;
+    const n = onWall.length, i = onWall.indexOf(c);
+    const side = (by, cls) => el('div', { cls }, ...(n > 1 || !by ? [picture(onWall[(i + by + n) % n], by ? '' : c.code + ' certificate from ' + c.issuer)] : []));
+    strip3.replaceChildren(side(-1, 'prev'), side(0, 'here'), side(1, 'next'));
+    tell(c);
+  }
+  function tell(c) {
+    const row = (k, v) => (v ? [el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))] : []);
+    facts.replaceChildren(el('h2', { id: 'v-name', textContent: c.code }), el('p', { textContent: c.title }),
+      el('dl', {}, ...row('Issued by', c.issuer), ...row('Earned', longDate(c.date)), ...row('Valid until', c.until && longDate(c.until)), ...row('Certificate number', c.number)),
+      ...(c.verify ? [el('a', { href: c.verify, target: '_blank', rel: 'noopener noreferrer', textContent: 'Verify with ' + c.issuer })] : []));
+    pos.textContent = onWall.indexOf(c) + 1 + ' of ' + onWall.length;
+  }
+  function turn(by) {
+    const n = onWall.length;
+    if (n < 2) return;
+    if (going) { const last = going; going = 0; pullX.x = pullX.to = 0; pullX.v = 0; show3(onWall[(onWall.indexOf(seen) + last + n) % n]); }
+    if (calmNow()) { show3(onWall[(onWall.indexOf(seen) + by + n) % n]); return; }
+    going = by;
+    tell(onWall[(onWall.indexOf(seen) + by + n) % n]);
+    fade([facts], true, 260, 0).forEach((a) => { a.onfinish = () => a.cancel(); });
+    pullX.to = -by * (shot.clientWidth + 40);
+    pullY.to = 0;
+    pull.go();
+  }
   const between = (n, a, b, back) => {
     const f = { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin: '0 0' };
     const z = { transform: 'none', transformOrigin: '0 0' };
     return n.animate(back ? [z, f] : [f, z], { duration: back ? 280 : 460, easing: 'cubic-bezier(.25,0,.1,1)', fill: back ? 'forwards' : 'none' });
   };
-  function lookAt(c, grows, by) {
-    const start = c.btn.querySelector('.frame > *').getBoundingClientRect();
-    seen = c;
-    const pic = picture(c, c.code + ' certificate from ' + c.issuer);
-    const row = (k, v) => (v ? [el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))] : []);
-    shot.replaceChildren(pic);
-    facts.replaceChildren(el('h2', { id: 'v-name', textContent: c.code }), el('p', { textContent: c.title }),
-      el('dl', {}, ...row('Issued by', c.issuer), ...row('Earned', longDate(c.date)), ...row('Valid until', c.until && longDate(c.until)), ...row('Certificate number', c.number)),
-      ...(c.verify ? [el('a', { href: c.verify, target: '_blank', rel: 'noopener noreferrer', textContent: 'Verify with ' + c.issuer })] : []));
-    pos.textContent = onWall.indexOf(c) + 1 + ' of ' + onWall.length;
-    viewer.classList.remove('leaving');
+  function lookAt(c, grows) {
+    const start = c.btn.querySelector('img').getBoundingClientRect();
+    going = 0; pullX.x = pullX.to = pullY.x = pullY.to = 0;
+    strip3.style.transform = '';
+    viewer.style.setProperty('--dim', '1');
+    show3(c);
+    viewer.classList.remove('leaving', 'falling');
     if (!viewer.open) viewer.showModal();
     if (calmNow()) return;
-    if (grows) between(pic, start, pic.getBoundingClientRect());
-    else enter([pic], `translateX(${by * 60}px)`);
-    fade([facts], true, 300, grows ? 200 : 0).forEach((a) => { a.onfinish = () => a.cancel(); });
+    if (grows) between(here(), start, here().getBoundingClientRect());
+    fade([facts], true, 300, 200).forEach((a) => { a.onfinish = () => a.cancel(); });
   }
   function putBack() {
-    const done = () => { if (viewer.open) viewer.close(); };
+    if (viewer.classList.contains('leaving')) return;
+    if (going) { const last = going; going = 0; show3(onWall[(onWall.indexOf(seen) + last + onWall.length) % onWall.length]); pullX.x = pullX.to = 0; pull.rest(); }
     const c = seen;
+    const done = () => { if (viewer.open) viewer.close(); viewer.classList.remove('leaving', 'falling'); c.btn.focus({ preventScroll: true }); };
+    if (c.li.classList.contains('wait')) { c.li.classList.remove('wait'); laySpine($('#certificates')); }
     c.btn.scrollIntoView({ block: 'nearest' });
-    if (calmNow()) { done(); c.btn.focus({ preventScroll: true }); return; }
-    const pic = shot.firstElementChild;
+    if (calmNow()) { done(); return; }
     viewer.classList.add('leaving');
-    between(pic, c.btn.querySelector('.frame > *').getBoundingClientRect(), pic.getBoundingClientRect(), true).onfinish = () => { done(); c.btn.focus({ preventScroll: true }); sway(c.btn, 1.4, 0); };
+    const n = here(), b = n.getBoundingClientRect();
+    strip3.style.transform = '';
+    const flat = n.getBoundingClientRect(), to = c.btn.querySelector('img').getBoundingClientRect();
+    const f = (q) => ({ transform: `translate(${q.left - flat.left}px,${q.top - flat.top}px) scale(${q.width / flat.width})`, transformOrigin: '0 0' });
+    n.animate([f(b), f(to)], { duration: 300, easing: 'cubic-bezier(.25,0,.1,1)', fill: 'forwards' }).onfinish = () => { done(); sway(c.btn, 1.4, 0); };
   }
   viewer.addEventListener('cancel', (e) => { e.preventDefault(); putBack(); });
-  viewer.addEventListener('click', (e) => { if (e.target === viewer || e.target === shot) putBack(); });
   viewer.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); });
-  let swipe = null;
-  shot.addEventListener('touchstart', (e) => { swipe = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
-  shot.addEventListener('touchend', (e) => {
-    const dx = swipe === null ? 0 : e.changedTouches[0].clientX - swipe;
-    if (Math.abs(dx) > 48 && (!window.visualViewport || visualViewport.scale < 1.05)) turn(dx < 0 ? 1 : -1);
-    swipe = null;
+  // Pull sideways for the next one, pull down to close. It follows the hand and keeps its speed.
+  const grip = { on: false, axis: '' };
+  shot.addEventListener('pointerdown', (e) => {
+    if (e.button || grip.on || going) return;
+    Object.assign(grip, { on: true, id: e.pointerId, axis: '', x: e.clientX, y: e.clientY, t: e.timeStamp, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, pic: e.target.closest('img') });
   });
-  addEventListener('hashchange', () => { if (viewer.open) viewer.close(); });
+  shot.addEventListener('pointermove', (e) => {
+    if (!grip.on || e.pointerId !== grip.id) return;
+    const dx = e.clientX - grip.x, dy = e.clientY - grip.y;
+    if (!grip.axis) { if (Math.hypot(dx, dy) < 8) return; grip.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'; shot.setPointerCapture(e.pointerId); shot.classList.add('held'); viewer.classList.toggle('falling', grip.axis === 'y'); }
+    const dt = Math.max(1, e.timeStamp - grip.t);
+    grip.vx = grip.vx * 0.5 + (e.clientX - grip.lx) / dt * 500; grip.vy = grip.vy * 0.5 + (e.clientY - grip.ly) / dt * 500;
+    grip.lx = e.clientX; grip.ly = e.clientY; grip.t = e.timeStamp;
+    if (grip.axis === 'x') pullX.x = pullX.to = onWall.length > 1 ? dx : dx / 4;
+    else pullY.x = pullY.to = dy > 0 ? dy : dy / 4;
+    strip3.style.transform = `translate(${pullX.x}px,${pullY.x}px) scale(${1 - Math.min(0.25, Math.max(0, pullY.x) / 1600)})`;
+    viewer.style.setProperty('--dim', String(1 - Math.min(0.75, Math.max(0, pullY.x) / 420)));
+  });
+  const letGo = (e) => {
+    if (!grip.on || e.pointerId !== grip.id) return;
+    grip.on = false;
+    shot.classList.remove('held');
+    if (!grip.axis) { if (e.type === 'pointerup' && !grip.pic) putBack(); return; }
+    const fresh = e.timeStamp - grip.t < 80;
+    if (grip.axis === 'y' && (pullY.x > 110 || (fresh && grip.vy > 700))) { putBack(); return; }
+    const by = onWall.length > 1 && grip.axis === 'x' && (Math.abs(pullX.x) > shot.clientWidth * 0.28 || (fresh && Math.abs(grip.vx) > 450)) ? -Math.sign(pullX.x) : 0;
+    pullX.v = fresh ? grip.vx : 0;
+    if (by) { const v = pullX.v; turn(by); pullX.v = v; } else { pullX.to = pullY.to = 0; pull.go(); }
+  };
+  shot.addEventListener('pointerup', letGo);
+  shot.addEventListener('pointercancel', letGo);
+  addEventListener('hashchange', () => { if (viewer.open) { viewer.close(); viewer.classList.remove('leaving'); } });
+
+  // These need the certificate list, so they start here.
+  chooseTech(0, true);
+  let wasSlim = slim();
+  const pageRO = new ResizeObserver(() => {
+    if (slim() !== wasSlim) { wasSlim = slim(); trail.replaceChildren(); $('#vendors .top').append(trail); chooseTech(tech, true); }
+  });
+  pageRO.observe(loom);
+  // One line of evidence on the front page, counted from the lists.
+  const proof = $('#proof');
+  [[projects.length, 'projects', 'projects'], [new Set(projects.map((p) => p.sector)).size, 'sectors', 'projects'], [certs.length, 'certificates', 'certificates'], [spots.length, 'vendors', 'vendors']]
+    .forEach(([n, word, to]) => proof.append(el('a', { href: '#' + to, 'data-k': to, textContent: n + ' ' + word })));
+  proof.hidden = false;
+
+  /* ---------- Lab: the network that leads to every exercise ---------- */
+  const net6 = $('#l-start');
+  const devs = {};
+  all('.dev', net6).forEach((d) => { devs[d.dataset.open] = d; });
+  const links6 = [['l-attack', 'l-net'], ['l-net', 'l-rules'], ['l-rules', 'l-waf'], ['l-waf', 'l-map'], ['l-net', 'l-fault']].map(([a, b]) => ({ a: devs[a], b: devs[b], down: b === 'l-fault' }));
+  const netBox = ropeBox(net6.querySelector('.lines'));
+  links6.forEach((w) => Object.assign(w, rope(netBox, 1)));
+  relay.lab = () => {
+    if (!net6.offsetWidth) return;
+    const small = slim();
+    links6.forEach((w, i) => {
+      const A = seat(w.a, net6), B = seat(w.b, net6);
+      let p, q;
+      if (small && !w.down) { p = [A.x + A.w / 2, A.y + A.h]; q = [B.x + B.w / 2, B.y]; }
+      else if (w.down && !small) { p = [A.x + A.w / 2, A.y + A.h]; q = [B.x + B.w / 2, B.y]; } else { p = [A.x + A.w, A.y + A.h / 2]; q = [B.x, B.y + B.h / 2]; }
+      const dx = q[0] - p[0], dy = q[1] - p[1];
+      const d = (o) => (small !== w.down ? `M${p}C${p[0] + o} ${p[1] + dy * 0.6} ${q[0] + o} ${q[1] - dy * 0.6} ${q}` : `M${p}C${p[0] + dx * 0.6} ${p[1] + o} ${q[0] - dx * 0.6} ${q[1] + o} ${q}`);
+      [w.case, w.core, w.flow].forEach((n) => n.setAttribute('d', d(0)));
+      w.hairs[0].setAttribute('d', d(small ? 10 : 22 * (i % 2 ? -1 : 1)));
+      [[w.from, p], [w.to, q]].forEach(([n, z]) => { n.setAttribute('cx', z[0]); n.setAttribute('cy', z[1]); });
+      const ok = w.a.classList.contains('done') && w.b.classList.contains('done');
+      [w.core, w.from, w.to].forEach((n) => n.classList.toggle('ok', ok));
+    });
+  };
+  addEventListener('labdone', () => relay.lab());
+  extra.lab = (put, cores) => {
+    if (!net6.offsetWidth) return;
+    let at0 = (cores[0] ? cores[0].getTotalLength() : 0);
+    const starts = {};
+    links6.forEach((w, i) => {
+      const at1 = i === 4 ? starts[1] : at0 + 70;
+      starts[i] = at1;
+      const len = w.core.getTotalLength();
+      put([w.case, w.core, ...w.hairs], at1, () => [[w.from, at1], [w.to, at1 + len]]);
+      if (i < 4) at0 = at1 + len;
+    });
+  };
+  // Light runs through the network once, then it rests.
+  function pulse() { links6.forEach((w, i) => signal([w.flow], (i === 4 ? 2 : i) * 260)); }
 
   /* ---------- Lab: attack the network ---------- */
   const info = {
@@ -1611,24 +1991,119 @@
   });
   drawRules();
 
-  /* ---------- Contact ---------- */
+  /* ---------- Contact: choose what it is about, and the line is connected ---------- */
   // Assembled here so simple address harvesters do not find it in the HTML.
   const addr = ['sectiofatkhulhaq', 'gmail.com'].join('@');
+  const DRAFTS = {
+    en: [['A network security role', 'Hi Sectio,\n\nWe are looking for a network security engineer for [role] at [company]. Would you be open to a short call this week?\n\n[Your name]'],
+      ['A network security project', 'Hi Sectio,\n\nWe are planning [project] and want to finish it by [date]. Could you help us plan or deliver it?\n\n[Your name]'],
+      ['A question about network security', 'Hi Sectio,\n\nI would like your view on [topic]. This is our situation: [a few words].\n\n[Your name]']],
+    id: [['Posisi network security', 'Halo Sectio,\n\nKami mencari network security engineer untuk posisi [posisi] di [perusahaan]. Apakah Anda bersedia ngobrol singkat minggu ini?\n\n[Nama Anda]'],
+      ['Proyek network security', 'Halo Sectio,\n\nKami merencanakan [proyek] dan ingin selesai pada [tanggal]. Bisakah Anda membantu merencanakan atau mengerjakannya?\n\n[Nama Anda]'],
+      ['Pertanyaan soal network security', 'Halo Sectio,\n\nSaya ingin meminta pendapat Anda soal [topik]. Kondisi kami saat ini: [singkat saja].\n\n[Nama Anda]']]
+  };
+  const talk = $('#talk');
+  const why = all('#why button');
+  const sheet = $('#sheet');
+  const msg = $('#msg');
+  const ways = all('#ways .way');
   const mail = $('#mail');
   mail.textContent = addr;
   mail.href = 'mailto:' + addr;
-  const copy = $('#copy');
-  copy.hidden = false;
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(addr);
-      copy.textContent = 'Email address copied';
-    } catch (e) {
-      getSelection().selectAllChildren(mail);
-      copy.textContent = 'Address selected, press Ctrl+C';
-    }
-    setTimeout(() => { copy.textContent = 'Copy email address'; }, 2500);
+  const own = [null, null, null]; // what the visitor wrote, per subject
+  let topic = 0, way = 0, typing = 0;
+  const inLang = () => DRAFTS[root.lang === 'id' ? 'id' : 'en'][topic];
+  const full = () => own[topic] === null ? inLang()[1] : own[topic];
+  const address = () => { $('#send-mail').href = 'mailto:' + addr + '?subject=' + encodeURIComponent(inLang()[0]) + '&body=' + encodeURIComponent(full().replace(/\n/g, '\r\n')); };
+  function write(quick) {
+    cancelAnimationFrame(typing);
+    typing = 0;
+    const text = full();
+    address();
+    if (quick || calmNow() || busy || own[topic] !== null) { msg.value = text; return; }
+    const t0 = performance.now() + 220;
+    const go = (now) => {
+      const n = Math.ceil(text.length * Math.min(1, Math.max(0, now - t0) / 620));
+      msg.value = text.slice(0, n);
+      typing = n < text.length ? requestAnimationFrame(go) : 0;
+    };
+    msg.value = '';
+    typing = requestAnimationFrame(go);
+  }
+  msg.addEventListener('focus', () => { if (typing) write(true); });
+  msg.addEventListener('input', () => { own[topic] = msg.value; address(); });
+  // Three cables: portrait to subject, subject to message, message to the way it is sent.
+  const cordBox = ropeBox(talk.querySelector('.cord'));
+  const cordMove = springs(() => drawCord());
+  const cords = [rope(cordBox, 2), rope(cordBox, 2)];
+  const yWhy = cordMove.add(0, 165, 19), yWay = cordMove.add(0, 165, 19);
+  function drawCord() {
+    if (!talk.offsetWidth) return;
+    const V = $('#contact').getBoundingClientRect(), T = talk.getBoundingClientRect(), small = slim();
+    const W = seat(why[0].parentNode, talk), S = seat(sheet, talk), Z = seat(ways[0].parentNode, talk);
+    const jack = why[0].querySelector('.jack').getBoundingClientRect();
+    const x0 = parseFloat(getComputedStyle($('#contact .body')).paddingLeft) + 20;
+    const x = jack.left + jack.width / 2 - V.left, y = T.top - V.top + yWhy.x;
+    const edge = $('#contact .deck').getBoundingClientRect().bottom - V.top;
+    const g = (...kids) => svg('g', { class: 'wire' }, ...kids);
+    const lines = [run([[x0, -8], [x0, y], [x, y]], 16)];
+    if (small) lines.push(run([[x0, -8], [x0, T.top - V.top + S.y + 30], [T.left - V.left + S.x, T.top - V.top + S.y + 30]], 16), run([[x0, -8], [x0, T.top - V.top + yWay.x], [T.left - V.left + Z.x, T.top - V.top + yWay.x]], 16));
+    $('#contact .spine').replaceChildren(...lines.map((d) => g(svg('path', { class: 'case', d }))),
+      ...lines.map((d, i) => g(svg('path', { class: 'core', d }), i ? svg('rect', { class: 'plug', x: T.left - V.left + (i === 1 ? S.x : Z.x) - 7, y: T.top - V.top + (i === 1 ? S.y + 30 : yWay.x) - 9, width: 14, height: 18, rx: 3 }) : svg('rect', { class: 'plug', x: x - 10, y: y - 9, width: 20, height: 18, rx: 3 }))),
+      ...lines.map((d) => g(svg('path', { class: 'flow', d }))), g(svg('rect', { class: 'collar', x: x0 - 13, y: edge - 9, width: 26, height: 12, rx: 3 })));
+    const mid = S.y + S.h / 2;
+    [[cords[0], W.x + W.w, yWhy.x, S.x, mid, yWhy.v], [cords[1], S.x + S.w, mid, Z.x, yWay.x, yWay.v]].forEach(([w, a, b, c, d, v]) => {
+      [w.case, w.core, w.flow, ...w.hairs, w.from, w.to].forEach((n) => { n.style.display = small ? 'none' : ''; });
+      const m = c - a, sag = Math.max(-60, Math.min(60, v * 0.06));
+      const path = (o) => `M${a} ${b}C${a + m * 0.6} ${b - sag + o} ${c - m * 0.6} ${d + sag - o} ${c} ${d}`;
+      [w.case, w.core, w.flow].forEach((n) => n.setAttribute('d', path(0)));
+      w.hairs.forEach((n, i) => n.setAttribute('d', path([26, -20][i])));
+      [[w.from, a, b], [w.to, c, d]].forEach(([n, p, q]) => { n.setAttribute('cx', p); n.setAttribute('cy', q); });
+    });
+  }
+  function aimCord() {
+    const a = seat(why[topic], talk), b = seat(ways[way], talk);
+    yWhy.to = a.y + a.h / 2;
+    yWay.to = b.y + (slim() ? Math.min(30, b.h / 2) : b.h / 2);
+  }
+  function about(i, quick) {
+    topic = i;
+    why.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    write(quick);
+    aimCord();
+    if (quick) cordMove.rest(); else { cordMove.go(); setTimeout(() => signal([...all('#contact .spine .flow').slice(0, 1), cords[0].flow], 0), 420); }
+  }
+  function sendBy(i) {
+    if (i === way) return;
+    way = i;
+    ways.forEach((n, k) => n.classList.toggle('on', k === i));
+    aimCord();
+    cordMove.go();
+  }
+  why.forEach((b, i) => b.addEventListener('click', () => { if (i !== topic) about(i); }));
+  ways.forEach((n, i) => { n.addEventListener('pointerenter', () => sendBy(i)); n.addEventListener('focusin', () => sendBy(i)); });
+  ways[0].classList.add('on');
+  const copyText = async (b, text, ok, again, pickFrom) => {
+    try { await navigator.clipboard.writeText(text); b.textContent = ok; } catch (e) { pickFrom(); b.textContent = 'Selected, press Ctrl+C'; }
+    setTimeout(() => { b.textContent = again; }, 2600);
+  };
+  $('#copy').addEventListener('click', (e) => copyText(e.currentTarget, addr, 'Address copied', 'Copy address', () => getSelection().selectAllChildren(mail)));
+  $('#send-in').addEventListener('click', (e) => {
+    if (typing) write(true);
+    // The tab must open in the same moment as the click, or the browser blocks it.
+    copyText(e.currentTarget, full(), 'Message copied, paste it there', 'Copy message and open', () => msg.select());
+    window.open('https://www.linkedin.com/in/sectiofatkhul', '_blank', 'noopener,noreferrer');
   });
+  ['#why', '#sheet', '#send-mail', '#copy', '#send-in'].forEach((q) => { $(q).hidden = false; });
+  relay.contact = () => cordMove.lay(aimCord);
+  extra.contact = (put, cores) => {
+    if (slim()) return;
+    let at0 = cores[0].getTotalLength() + 120;
+    cords.forEach((w) => { const start = at0, len = w.core.getTotalLength(); put([w.case, w.core, ...w.hairs], start, () => [[w.from, start], [w.to, start + len]]); at0 += len + 160; });
+  };
+  about(0, true);
+  addEventListener('langchange', () => { if (own[topic] === null) write(true); else address(); });
+  $('#labend a').addEventListener('click', () => about(2, true));
 
   /* ---------- Command line ---------- */
   const cli = $('#cli');
@@ -1646,7 +2121,7 @@
     'show experience': ['Job history', () => jobRows.forEach((b) => { const t = [...b.children].map((x) => x.textContent); say(t[1] + '\n  ' + t[2] + ', ' + t[3]); })],
     'show interfaces': ['Sections of this site', () => names.forEach((n, i) => say(('port' + (i + 1)).padEnd(8) + n.padEnd(15) + 'up'))],
     'show education': ['Degrees', () => all('#education .sch').forEach((s) => say(s.querySelector('.yr').textContent.padEnd(17) + s.querySelector('.t').textContent + '\n' + ' '.repeat(17) + s.querySelector('.deg').textContent))],
-    'show tools': ['Tools by task', () => all('#tools .blade').forEach((s) => say(s.querySelector('.t').textContent + '\n  ' + all('li', s).map((b) => b.textContent).join(', ')))],
+    'show tools': ['Tools by task', () => stages.forEach((s) => say(s.querySelector('h3').textContent + '\n  ' + all('li', s).map((b) => b.textContent).join(', ')))],
     'show vendors': ['Vendors by technology', () => vendors.forEach((v) => say(v[0].padEnd(14) + v[2]))],
     'show certificates': ['Certificates', () => certs.forEach((c) => say(String(c.date).slice(0, 4) + '  ' + c.issuer.padEnd(17) + c.code.padEnd(7) + c.title))],
     'show contact': ['How to reach me', () => say(addr + '\nlinkedin.com/in/sectiofatkhul')],
@@ -1680,6 +2155,10 @@
   function openCli() {
     if (cli.open) return;
     cli.showModal();
+    if (!calmNow()) {
+      const a = $('#cli-open').getBoundingClientRect(), b = cli.getBoundingClientRect();
+      if (a.width) cli.animate([{ opacity: 0, transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(.08)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
     if (!out.childElementCount) say('Type help to list the commands. Tab completes, the up arrow repeats.');
     inp.focus();
   }
@@ -1724,7 +2203,7 @@
     N.same = '';
     buildNet();
     placeMark(true);
-    if (shown) { const v = document.getElementById(shown); laySpine(v); all('.year', v).forEach(wireYear); drawLoom(); }
+    if (shown) { const v = document.getElementById(shown); laySpine(v); all('.year', v).forEach(wireYear); }
     if (!calmNow()) $('main').animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   });
 
@@ -1734,7 +2213,7 @@
   frost();
 
   /* ---------- Light that follows the pointer across the glass panels ---------- */
-  const GLASS = '.pmore,.hd button,.deep,.mailbox,.reach a,#jobpane,.console,.rules>div,.pair>div,.wideb,.site,#svc button,.blade';
+  const GLASS = '.pmore,.hd button,.deep,.mailbox,.reach a,#jobpane,.console,.rules>div,.pair>div,.wideb,.site,#svc button,.sheet,.way,.why button,.dev,.rest';
   let spot = 0;
   if (!touch && !still.matches) {
     addEventListener('pointermove', (e) => {
