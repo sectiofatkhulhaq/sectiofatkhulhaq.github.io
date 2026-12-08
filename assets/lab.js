@@ -31,17 +31,34 @@
 
   /* ---------- Progress marks on the exercise buttons ---------- */
   const solved = new Set();
+  // Progress stays in this browser only. Nothing is sent anywhere.
+  const count = () => {
+    const of = all('#lab [data-for]').length;
+    $('#labend').hidden = solved.size < of;
+    $('#labdone').textContent = solved.size + ' of ' + of + ' completed';
+    $('#lab-reset').hidden = !solved.size;
+    dispatchEvent(new Event('labdone'));
+  };
+  const keep = () => { try { if (solved.size) localStorage.setItem('lab', [...solved].join(' ')); else localStorage.removeItem('lab'); } catch (e) { /* private window */ } };
   function done(id) {
-    if (solved.has(id)) return;
-    solved.add(id);
     const b = $('#lab [data-for="' + id + '"]');
+    if (!b || solved.has(id)) return;
+    solved.add(id);
     b.classList.add('done');
     $('#lab [data-open="' + id + '"]').classList.add('done');
     b.setAttribute('aria-label', b.textContent + ', completed');
-    dispatchEvent(new Event('labdone'));
-    $('#labend').hidden = solved.size < all('#lab [data-for]').length;
-    $('#labdone').textContent = solved.size + ' of ' + all('#lab [data-for]').length + ' completed';
+    keep();
+    count();
   }
+  $('#lab-reset').addEventListener('click', () => {
+    solved.clear();
+    all('#lab [data-for], #lab [data-open]').forEach((b) => { b.classList.remove('done'); if (b.dataset.for) b.removeAttribute('aria-label'); });
+    keep();
+    count();
+  });
+  let before = '';
+  try { before = localStorage.getItem('lab') || ''; } catch (e) { /* private window */ }
+  before.split(' ').filter((id) => /^l-[a-z]+$/.test(id)).forEach(done);
   const sent = new Set();
   $('#send').addEventListener('click', (e) => {
     const b = e.target.closest('button');

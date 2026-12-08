@@ -544,8 +544,8 @@
     last = now;
     N.time += dt;
     // On a slow device, lower the resolution first, then the number of fibres.
-    GL.slow = dt > 0.03 ? GL.slow + 1 : Math.max(0, GL.slow - 1);
-    if (GL.slow > 45 && GL.load > 0.4) {
+    GL.slow = dt > 0.03 ? GL.slow + dt : Math.max(0, GL.slow - dt);
+    if (GL.slow > 0.5 && GL.load > 0.4) {
       GL.slow = 0;
       if (GL.sharp > 0.7) { GL.sharp = 0.65; sizeWorld(); } else GL.load *= 0.6;
     }
@@ -682,7 +682,10 @@
     if (jump) { mark.getBoundingClientRect(); mark.style.transition = ''; }
   }
   addEventListener('resize', () => { if (busy) busy(); placeMark(true); });
-  document.fonts.ready.then(() => placeMark(true));
+  // The names get their final width with the font, so the open page is brought into view once more.
+  const showOpen = () => { const a = links.find((x) => x.hasAttribute('aria-current')); if (a) { const p = a.parentNode.closest('.links, nav, ul') || a.parentNode; const q = a.getBoundingClientRect(), w = p.getBoundingClientRect(); if (q.left < w.left + 20 || q.right > w.right - 20) p.scrollLeft += q.left - w.left - (w.width - q.width) / 2; } placeMark(true); };
+  document.fonts.ready.then(showOpen);
+  addEventListener('langchange', () => requestAnimationFrame(showOpen));
 
   /* Changing page: the cable is reeled in to the portrait, the ring turns to the next colour, and the new cable comes down. */
   // Every cable on a page, with its distance from the portrait, so all of them run in and out as one.
@@ -878,6 +881,17 @@
       document.getElementById(x.dataset.for).hidden = x !== b;
     });
     const menu = all('[data-open]', box);
+    // After an exercise is solved, the next unsolved one is one click away.
+    const nextUp = $('#lab-next');
+    const offerNext = () => {
+      const now = btns.findIndex((x) => x.getAttribute('aria-pressed') === 'true');
+      const n = now < 0 || !btns[now].classList.contains('done') ? null : [...btns.slice(now + 1), ...btns.slice(0, now)].find((x) => !x.classList.contains('done'));
+      const was = nextUp.hidden;
+      nextUp.hidden = !n;
+      nextUp.onclick = () => { if (n) { n.click(); n.focus({ preventScroll: true }); } };
+      if (was && n && !calmNow() && !busy) enter([nextUp], 'translateX(-14px)');
+    };
+    addEventListener('labdone', offerNext);
     const open = (b, from) => {
       const A = from.getBoundingClientRect();
       pick(b);
@@ -886,6 +900,7 @@
       $('#labsay b').textContent = card ? card.querySelector('b').textContent : '';
       $('#labsay span').textContent = card ? card.querySelector('.dd').textContent : 'One network, six exercises. Choose a device to go inside. Safe to break.';
       if (b && scrollY > 0) scrollTo(0, 0);
+      offerNext();
       laySpine(box);
       const pane = $(b ? '#' + b.dataset.for : '#l-start');
       if (calmNow() || busy) return;
@@ -1288,7 +1303,10 @@
   nameBox.append(...nb);
   let tech = 0;
   let maker = -1;
+  let every = false; // small screens: all vendors at once, instead of one technology at a time
   let pairs = [];
+  // Hidden lines have no cable, so the cable of a technology is found by its place among the visible ones.
+  const lineOf = (ji) => tq.filter((b) => b.offsetWidth).indexOf(tq[ji]);
   // A position that ignores running animations, so cables aim for where things will be.
   const seat = (n, top) => { let x = 0, y = 0; for (let e = n; e && e !== top; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y, w: n.offsetWidth, h: n.offsetHeight }; };
   const rope = (box, hairs) => {
@@ -1316,6 +1334,7 @@
     const a = seat(tq[ji], loom), b = seat(nb[ni], loom), N = seat(nameBox, loom);
     const step = k - (of - 1) / 2;
     const y2 = b.y + b.h / 2, x2 = b.x;
+    if (slim() && every) { const at = [b.x + b.w / 2, b.y + b.h]; return { s: [a.x + a.w, a.y + a.h / 2], p: [at, at, at, at] }; }
     if (slim()) { const at = [x2, y2]; return { s: [a.x + 46 - step * 7, a.y + a.h - 1], p: [at, at, at, at] }; }
     const gx = N.x - 4, wide = N.w / 4, row = N.h / (ROWS * 4 + 3) * 4, c = colOf(ni);
     // Past the names in front of it, a cable weaves through the gaps between the rows.
@@ -1324,6 +1343,8 @@
   }
   function bend(S, P, lift, pull, small) {
     const E = P[3];
+    // Out of the name, through the gap below it, and into the right side of the line.
+    if (small && every) { const y = E[1] + 15 + lift * 0.08, x = S[0] + 22 + lift * 0.08; return `M${S}C${x + 8} ${S[1]} ${x + 8} ${y} ${x - 22} ${y}L${Math.min(x - 22, E[0] + 22)} ${y}Q${E[0]} ${y} ${E}`; }
     if (small) { const h = E[1] - S[1]; return `M${S}C${S[0] + lift * 0.5} ${S[1] + h * (0.75 + pull)} ${E[0] - (E[0] - S[0]) * 0.62} ${E[1] + lift * 0.4} ${E}`; }
     const g = P[0][0] - S[0];
     let d = `M${S}C${S[0] + g * (0.6 + pull)} ${S[1] + lift} ${P[0][0] - g * (0.55 - pull)} ${P[0][1] - lift * 0.5} ${P[0]}`;
@@ -1370,7 +1391,7 @@
       if (!q) {
         // Not needed now: back into the technology.
         w.live = false;
-        const at = slim() ? [home.x + 46, home.y + home.h - 1] : [home.x + home.w, home.y + home.h / 2];
+        const at = slim() && every ? [w.s[0].x, w.s[1].x] : slim() ? [home.x + 46, home.y + home.h - 1] : [home.x + home.w, home.y + home.h / 2];
         [...w.p, w.s].forEach((v) => { loomMove.aim(v[0], at[0]); loomMove.aim(v[1], at[1]); });
         return;
       }
@@ -1391,13 +1412,14 @@
     if (quick || calmNow() || busy) { loomMove.rest(); return; }
     loomMove.go();
     const flows = all('#vendors .spine .flow');
-    signal([...new Set(pairs.map((x) => x[0]))].map((i) => flows[i]).filter(Boolean), 0);
+    signal([...new Set(pairs.map((x) => x[0]))].map((i) => flows[lineOf(i)]).filter(Boolean), 0);
     clearTimeout(plugIn.t);
     plugIn.t = setTimeout(() => signal(wires.filter((w) => w.live).map((w) => w.flow), 0), 620);
   }
   relay.vendors = () => loomMove.lay(aimLoom);
   extra.vendors = (put, cores) => wires.filter((w) => w.live).forEach((w) => {
-    const at = cores[w.ji] ? cores[w.ji].getTotalLength() : 0;
+    const line = cores[lineOf(w.ji)];
+    const at = line ? line.getTotalLength() : 0;
     put([w.case, w.core, ...w.hairs], at, (p) => [[w.from, at], [w.to, at + p.getTotalLength()]]);
   });
   function light(techs, pressed) {
@@ -1406,10 +1428,13 @@
   }
   // On a small screen the vendors open under the chosen technology.
   function placeNames() {
+    if (slim() && every) { if (techBox.parentNode !== nameBox) { loom.append(nameBox); nameBox.append(techBox); } return; }
+    if (techBox.parentNode !== loom) { loom.append(techBox); }
     const want = slim() ? tq[tech] : techBox;
     if (nameBox.previousElementSibling !== want) want.after(nameBox);
   }
   function chooseTech(i, quick) {
+    if (every) { tech = i; seeAll(false); return; }
     const was = tq.map((b) => b.getBoundingClientRect().top);
     const moved = i !== tech;
     tech = i; maker = -1;
@@ -1429,7 +1454,32 @@
     plugIn(names.map((n) => [i, n]), quick);
   }
   // Choosing a vendor runs the cables the other way: to every technology it belongs to.
-  function chooseVendor(n) {
+  function chooseVendor(n, quick) {
+    if (slim() && every) {
+      if (maker === n && !quick) return;
+      maker = n;
+      const on = spots[n].on;
+      const was = nb.map((b) => b.getBoundingClientRect().top);
+      tq.forEach((b, i) => b.classList.toggle('gone', !on.includes(i)));
+      showTrail(n);
+      light(on, nb[n]);
+      openUnder(n);
+      const soft = !quick && !calmNow() && !busy;
+      if (soft) {
+        scrollBy(0, nb[n].getBoundingClientRect().top - was[n]);
+        nb.forEach((b, i) => { const d = was[i] - b.getBoundingClientRect().top; if (d) b.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,0,.1,1)' }); });
+      }
+      wires.forEach((w) => { w.live = false; [...w.p, w.s].forEach((v) => { v[0].x = v[0].to = nb[n].offsetLeft; v[1].x = v[1].to = nb[n].offsetTop; v[0].v = v[1].v = 0; }); });
+      laySpine($('#vendors'));
+      plugIn(on.map((i) => [i, n]), true);
+      if (soft) {
+        fade(on.map((i) => tq[i]), true, 300, 60).forEach((a) => { a.onfinish = () => a.cancel(); });
+        wires.filter((w) => w.live).forEach((w, k) => { grow([w.case, w.core, ...w.hairs], 420, 120 + k * 45); pop([w.to], 120); pop([w.from], 480 + k * 45); });
+        clearTimeout(plugIn.t);
+        plugIn.t = setTimeout(() => signal(wires.filter((w) => w.live).map((w) => w.flow), 0), 700);
+      }
+      return;
+    }
     if (maker === n) { chooseTech(tech); return; }
     maker = n;
     const on = spots[n].on;
@@ -1442,6 +1492,34 @@
     light(on, nb[n]);
     plugIn(on.map((i) => [i, n]));
   }
+  // The technologies open under the line of names that holds the chosen one.
+  const ranked = spots.map((v, i) => i).sort((a, b) => spots[b].on.length - spots[a].on.length || spots[a].name.localeCompare(spots[b].name));
+  function openUnder(n) {
+    ranked.forEach((i, k) => { nb[i].style.order = String(k * 2); });
+    techBox.style.display = 'none';
+    const top = nb[n].offsetTop + nb[n].offsetHeight / 2;
+    const last = Math.max(...ranked.map((i, k) => (nb[i].offsetTop < top ? k : 0)));
+    techBox.style.display = '';
+    techBox.style.order = String(last * 2 + 1);
+  }
+  // Small screens can switch between one technology at a time and every vendor at once.
+  function seeAll(yes, quick) {
+    every = yes;
+    loom.classList.toggle('every', yes);
+    all('#v-how button').forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === yes)));
+    tq.forEach((b) => b.classList.remove('gone'));
+    trail.replaceChildren();
+    $('#vendors .top').append(trail);
+    const t = tech;
+    wires.forEach((w) => { w.live = false; });
+    placeNames();
+    if (yes) { maker = -1; chooseVendor(Math.max(0, spots.findIndex((v) => v.name === 'Fortinet')), true); } else chooseTech(t, true);
+    laySpine($('#vendors'));
+    if (!quick && !calmNow() && !busy) { scrollTo(0, 0); fade([...(yes ? nb : []), ...tq], true, 320, 0).concat(fade([loomSvg], true, 420, 120)).forEach((a) => { a.onfinish = () => a.cancel(); }); }
+  }
+  all('#v-how button').forEach((b, i) => b.addEventListener('click', () => { if (!!i !== every) seeAll(!!i); }));
+  $('#v-how i').textContent = spots.length;
+  $('#v-how').hidden = false;
   // A faint preview while the mouse is over a technology or a vendor.
   const hint = (list) => { if (slim() || touch || calmNow()) return; ghost.replaceChildren(...list.map(([j, n]) => { const G = goal(j, n, 0, 1); return svg('path', { class: 'hair', d: bend(G.s, G.p, 0, 0, false) }); })); };
   tq.forEach((b, i) => { b.addEventListener('pointerenter', () => { if (!b.classList.contains('on')) hint(spots.flatMap((v, n) => (v.on.includes(i) ? [[i, n]] : []))); }); b.addEventListener('pointerleave', () => ghost.replaceChildren()); });
@@ -1464,7 +1542,7 @@
       ...go(have.jobs, 'project', 'projects', () => { findProjects(termOf(name)); location.hash = 'projects'; })];
     if (!list.length) return;
     trail.append(el('b', { textContent: name }), ...list);
-    if (slim()) nb[n].after(trail); else $('#vendors .top').append(trail);
+    if (slim() && every) techBox.append(trail); else if (slim()) nb[n].after(trail); else $('#vendors .top').append(trail);
     if (slim()) laySpine($('#vendors'));
     if (!calmNow()) enter(list, 'translateX(-10px)');
   }
@@ -1571,6 +1649,13 @@
     fanMove.go();
     if (!same) { clearTimeout(choose.t); choose.t = setTimeout(() => signal(fan.filter((w) => w.live).map((w) => w.flow), 0), 900); }
   }
+  tagBox.addEventListener('keydown', (e) => {
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    choose((step6 + by + stages.length) % stages.length);
+    tags[step6].focus({ preventScroll: true });
+  });
   // Turn it by hand. Up and down still scrolls the page on a touch screen.
   const drag = { on: false, moved: false, a: 0, t: 0, v: 0 };
   const angleAt = (e) => { const b = wheel.getBoundingClientRect(); return Math.atan2(e.clientX - b.left - b.width / 2, -(e.clientY - b.top - b.height / 2)) * 180 / Math.PI; };
@@ -1612,7 +1697,7 @@
 
   /* ---------- Certificates: a wall of frames, each hanging from the cable ---------- */
   const whole = (d) => String(d) + '-99-99'.slice(String(d).length - 4);
-  const certs = (Array.isArray(window.CERTIFICATES) ? window.CERTIFICATES : []).map((c, i) => ({ ...c, i })).sort((a, b) => whole(b.date).localeCompare(whole(a.date)) || a.i - b.i);
+  const certs = (Array.isArray(window.CERTIFICATES) ? window.CERTIFICATES : []).map((c, i) => ({ ...c, i })).sort((a, b) => !!b.star - !!a.star || whole(b.date).localeCompare(whole(a.date)) || a.i - b.i);
   const wall = $('#wall');
   const rest = $('#rest');
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1821,7 +1906,7 @@
   chooseTech(0, true);
   let wasSlim = slim();
   const pageRO = new ResizeObserver(() => {
-    if (slim() !== wasSlim) { wasSlim = slim(); trail.replaceChildren(); $('#vendors .top').append(trail); chooseTech(tech, true); }
+    if (slim() !== wasSlim) { wasSlim = slim(); trail.replaceChildren(); $('#vendors .top').append(trail); if (every) seeAll(false, true); else chooseTech(tech, true); }
   });
   pageRO.observe(loom);
   // One line of evidence on the front page, counted from the lists.

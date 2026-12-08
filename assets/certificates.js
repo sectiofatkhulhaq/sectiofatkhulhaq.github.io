@@ -1,6 +1,6 @@
 /*
   Certificate list. To add one, copy a { ... } block, paste it anywhere and change the text.
-  The gallery sorts by date, newest first, and the issuer buttons update themselves.
+  The gallery shows starred ones first, then by date, newest first, and the issuer buttons update themselves.
 
   code      short name, shown large
   title     subject of the certificate
@@ -10,7 +10,7 @@
   number    optional, certificate number
   verify    optional, page where anyone can check it
   image     optional, file in assets/certificates/ (about 1600 pixels wide, webp or jpg)
-  star      optional, true for the ones that may hang in the large frame
+  star      optional, true for the ones to show first; the first of them gets the large frame
 
   Before adding a picture, cover ID numbers, birth dates, home addresses and phone numbers.
 */
