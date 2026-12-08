@@ -522,7 +522,7 @@ body.piped .links{background:none}
 .acts button,.more button,#showall{border:0;background:var(--tint);box-shadow:inset 0 0 0 1px var(--edge);border-radius:12px;color:inherit}
 .acts button:hover,.more button:hover,#showall:hover{background:var(--ink);color:var(--home)}
 .acts kbd{font:600 13px Archivo,system-ui,sans-serif;color:var(--soft);margin-left:8px}.acts button:hover kbd{color:inherit}
-.bar::after{left:calc(var(--pad) + 15px);width:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--k) var(--halo),var(--home)) 3.5px,color-mix(in srgb,var(--k),var(--corelift)) 3.5px 6.5px,color-mix(in srgb,var(--k) var(--halo),var(--home)) 6.5px)}
+.bar::after{top:60px;left:calc(var(--pad) + 15px);width:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--k) var(--halo),var(--home)) 3.5px,color-mix(in srgb,var(--k),var(--corelift)) 3.5px 6.5px,color-mix(in srgb,var(--k) var(--halo),var(--home)) 6.5px)}
 
 /* Home */
 .home{background:none}
@@ -538,7 +538,7 @@ h1{font-size:clamp(40px,5.2vw,80px);line-height:1}
 @keyframes lit{from{filter:brightness(.15) saturate(.4)}}
 .cable .case,.wire .case,.uplink .case,.strand .case{stroke:color-mix(in srgb,var(--k,#35cbc6) var(--halo),var(--home));stroke-width:10}
 .cable .core,.wire .core,.uplink .core{stroke:color-mix(in srgb,var(--k,#35cbc6),var(--corelift));stroke-width:3}
-.uplink{--k:#35cbc6}.uplink .case{stroke-width:16}.uplink .core{stroke-width:5}.uplink .flow{stroke-width:3}
+.uplink .case{stroke-width:16}.uplink .core{stroke-width:5}.uplink .flow{stroke-width:3}
 .cable{transition:filter .2s}.cable:not(.live) .core{opacity:.85}
 .cable.live{filter:drop-shadow(0 0 9px var(--k))}
 .cable .flow{stroke-width:4;stroke-linecap:round;stroke-dasharray:14 62}
@@ -557,25 +557,27 @@ h1{font-size:clamp(40px,5.2vw,80px);line-height:1}
 [data-theme=light] .jack{box-shadow:inset 0 2px 5px #0a2c3838}
 .jack::before,.jack::after{width:5px;height:5px;margin-top:2px}
 
-/* One screen turns into the next: travelling copies live in this layer, the originals wait unseen. */
+/* Changing page: the portrait and its ring travel in this layer. */
 #morph{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden;contain:strict}
 #morph:empty{display:none}
-#morph>*{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-#morph>span{white-space:nowrap;line-height:1;color:var(--ink)}
-#morph>svg{width:100%;height:100%;overflow:visible}
-#morph path{fill:none;stroke-linejoin:round;stroke-linecap:round}
-#morph .light{stroke:#fff;stroke-width:3;stroke-dasharray:60 220}
-#morph .who{animation:none}
+#morph>*{position:absolute;left:0;top:0}
+#morph .who{animation:none;transform-origin:0 0;will-change:transform}
 #morph .small{width:100%;height:100%;left:0;top:0;transform:none;transition:none;opacity:0;object-fit:cover}
-.home.under,.view.gone{position:fixed;left:0;right:0;z-index:14;pointer-events:none;will-change:transform,opacity}
-.js .view.gone{display:block}.view.gone .top h2,.view.gone .spine{visibility:hidden}
+.home.under,.view.gone{position:fixed;left:0;right:0;z-index:14;pointer-events:none}
+.js .view.gone{display:block}.view.gone .drop,.view.gone #rider{visibility:hidden}
 .home.seen .who{animation:none!important}
-:is(.home.under,.home.landing) :is(.who,.port b,.uplink),.cable.lent{visibility:hidden}
-.arriving .view.open .top h2{opacity:0}
-body.arriving:has(.home.under) :is(.links,.me){opacity:0}
-.links a.lent{color:transparent!important}
-.tally{transition:opacity .3s}body:has(.home.landing) .tally{opacity:0}
-.arriving main{overflow-x:clip}
+:is(.home.under,.home.landing) .halo,body.arriving:has(.home.under) .me :is(img,.ring){visibility:hidden}
+:is(.home.under,.home.landing,.view.gone,.arriving .view) .flow,.arriving .drop{visibility:hidden}
+.home.under .panel,.home.landing .panel{border-color:transparent}
+.halo{position:relative;flex:none;display:grid}
+.ring{position:absolute;overflow:visible;pointer-events:none}
+.halo .ring{inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px)}
+.me{position:relative;gap:18px}.me .ring{left:-7px;top:calc(50% - 27px);width:54px;height:54px}
+.ring path{fill:none;stroke:color-mix(in srgb,var(--k),var(--corelift));stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.75;transition:opacity .3s,stroke-width .3s}
+.halo .ring path,#morph .ring path{stroke-width:4;opacity:.9}.halo .ring path.on,#morph .ring path.on{stroke-width:6;opacity:1}
+.mark{box-shadow:none!important}
+.ring path.on{opacity:1;stroke-width:5}
+.uplink path{transition:stroke .4s}
 .folding{overflow:clip}
 [data-theme] #jobpane .pmore{box-shadow:none}
 
@@ -697,6 +699,7 @@ button.nd.off{border:1px dashed var(--bad)}
   .nodes .hd button::before{left:auto;right:18px;bottom:calc(50% - 2px)}.nodes .hd button::after{display:none}
   .deep{grid-row:auto;grid-column:auto;padding:14px}.items{grid-template-columns:minmax(0,1fr);gap:7px}.items li{padding:10px 14px;font-size:15px}.items b{font-size:16px}
   .crt li{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:10px;align-items:baseline}.crt b{font-size:18px}
+  .me{gap:0}.me span{display:none}.links{margin-left:6px}.bar::after{top:58px}
   .view{min-height:calc(100svh - 64px)}#experience .year{padding-bottom:0}#experience .prow{padding-block:6px}.year{padding-bottom:10px}.year h3{width:74px;height:34px;font-size:17px;margin:0 0 2px;border-radius:10px}
   .cols{padding-bottom:8px}.prow{grid-template-columns:44px auto minmax(0,1fr) 22px;row-gap:1px;min-height:0;padding-block:10px}.prow b{grid-column:2/4;font-size:17px}.prow span{grid-column:2}.prow .jack{grid-row:1/3}.prow span+span{grid-column:3;margin-left:-4px}.prow>svg{grid-column:4;grid-row:1/3}
   #experience .prow .jack,#experience .prow>svg{grid-row:1/4}#experience .prow span{grid-column:2/4;margin:0}

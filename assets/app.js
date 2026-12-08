@@ -50,12 +50,40 @@
       svg('path', { class: 'case' }), svg('path', { class: 'core' }), svg('path', { class: 'flow' }), svg('rect', { rx: 3 }));
     cables.append(g);
     cableOf[key] = g;
-    const live = (on) => () => g.classList.toggle('live', on);
+    const live = (on) => () => { g.classList.toggle('live', on); if (on && !shown && !calmNow()) spinTo(key, 420); };
     p.addEventListener('pointerenter', live(true));
     p.addEventListener('pointerleave', live(false));
     p.addEventListener('focus', live(true));
     p.addEventListener('blur', live(false));
   });
+  // A ring with one colour per section. The colour at the bottom is the one that feeds the cable.
+  const keys = ports.map((p) => p.hash.slice(1));
+  const rings = [$('.halo'), $('.me')].map((at) => { const n = makeRing(); at.append(n); return n; });
+  function makeRing() {
+    const at = (deg) => { const a = deg * Math.PI / 180; return (Math.sin(a) * 48).toFixed(2) + ' ' + (-Math.cos(a) * 48).toFixed(2); };
+    return svg('svg', { class: 'ring', viewBox: '-50 -50 100 100', 'aria-hidden': 'true' },
+      ...keys.map((k, i) => svg('path', { 'data-k': k, d: `M${at(i * 45 - 17)}A48 48 0 0 1 ${at(i * 45 + 17)}` })));
+  }
+  const ringNow = { deg: 0, frame: 0, key: '' };
+  const turnRing = (deg) => { ringNow.deg = deg; all('.ring').forEach((n) => { n.style.transform = `rotate(${deg}deg)`; }); };
+  // Turn the shorter way round until this section is at the bottom.
+  function spinTo(key, ms, wait) {
+    if (key === ringNow.key) return;
+    ringNow.key = key;
+    cancelAnimationFrame(ringNow.frame);
+    all('.ring path').forEach((p) => p.classList.toggle('on', p.dataset.k === key));
+    uplink.dataset.k = key;
+    const from = ringNow.deg;
+    const way = ((180 - keys.indexOf(key) * 45 - from) % 360 + 540) % 360 - 180;
+    if (!ms) { turnRing(from + way); return; }
+    const t0 = performance.now() + (wait || 0);
+    const go = (now) => {
+      const k = Math.max(0, Math.min(1, (now - t0) / ms));
+      turnRing(from + way * (k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2));
+      if (k < 1) ringNow.frame = requestAnimationFrame(go);
+    };
+    ringNow.frame = requestAnimationFrame(go);
+  }
   // Straight runs with rounded corners, like dressed cable.
   function run(pts, r) {
     let d = 'M' + pts[0];
@@ -74,6 +102,7 @@
   const hub = svg('g', { class: 'hub' }, svg('rect', { class: 'box', rx: 6 }),
     ...ports.map((p) => svg('rect', { class: 'lamp', 'data-k': p.hash.slice(1), width: 10, height: 10, rx: 2 })));
   cables.prepend(uplink);
+  spinTo('lab');
   cables.append(hub);
   function layHub(c, top, mid, from) {
     const w = ports.length * 18 + 22;
@@ -274,7 +303,7 @@
   // Where the camera is: in front of the portrait, or inside the fibre that starts at the small portrait in the bar.
   const LIGHT = { projects: [1, .85, .12], experience: [.42, .55, 1], education: [.24, .86, .55], vendors: [1, .55, .24], tools: [.73, .88, .29], certificates: [.94, .27, .62], contact: [1, .66, .79], lab: [.21, .8, .78] };
   const FLIGHT = 900;
-  const cam = { nav: 0, flow: 4, warp: 0, push: 0, dir: 1, side: 0, rest: 0, y: 0, tint: [.21, .8, .78], w: 1, h: 1 };
+  const cam = { nav: 0, flow: 4, warp: 0, push: 0, dir: 1, side: 0, rest: 0, y: 0, lead: null, tint: [.21, .8, .78], w: 1, h: 1 };
   const mix = (a, b, k) => a + (b - a) * k;
   const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2);
   function aim() {
@@ -519,7 +548,7 @@
     }
     N.grow = Math.min(1, N.grow + dt / 1.5);
     const to = shown ? 1 : 0;
-    cam.nav = to > cam.nav ? Math.min(to, cam.nav + dt * 1000 / FLIGHT) : Math.max(to, cam.nav - dt * 1000 / FLIGHT);
+    cam.nav = cam.lead !== null ? cam.lead : to > cam.nav ? Math.min(to, cam.nav + dt * 1000 / FLIGHT) : Math.max(to, cam.nav - dt * 1000 / FLIGHT);
     cam.push *= Math.exp(-dt * 3.6);
     cam.warp += (cam.push - cam.warp) * Math.min(1, dt * 8);
     // Inside a section the light coasts to a stop, so nothing moves while people read.
@@ -619,125 +648,102 @@
   addEventListener('resize', () => { if (busy) busy(); placeMark(true); });
   document.fonts.ready.then(() => placeMark(true));
 
-  /* One screen turns into the next. Nothing is swapped: the portrait, the names and the cable travel to their new place. */
-  const textAt = (n, a, b) => {
-    const t = n && n.firstChild;
-    if (!t) return null;
-    const g = document.createRange();
-    g.setStart(t, a || 0);
-    g.setEnd(t, b || t.length);
-    const q = g.getBoundingClientRect();
-    if (!q.width) return null;
-    const c = getComputedStyle(n);
-    return { text: g.toString(), x: q.left, y: q.top + q.height / 2, w: q.width, size: parseFloat(c.fontSize), font: c };
-  };
-  const points = (p) => {
-    const m = p.getScreenCTM();
-    const L = p.getTotalLength();
-    return m && L ? Array.from({ length: 61 }, (_, i) => { const q = p.getPointAtLength(L * i / 60); return [q.x + m.e, q.y + m.f]; }) : [];
-  };
-  // The same number of points on every cable, evenly spread, so any cable can bend into any other.
-  function even(pts, n) {
-    const at = [0];
-    for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    let k = 0;
-    return Array.from({ length: n }, (_, i) => {
-      const d = at[at.length - 1] * i / (n - 1);
-      while (k < at.length - 2 && at[k + 1] < d) k++;
-      const f = (d - at[k]) / (at[k + 1] - at[k] || 1);
-      return [mix(pts[k][0], pts[k + 1][0], f), mix(pts[k][1], pts[k + 1][1], f)];
+  /* Changing page: the cable is reeled in to the portrait, the ring turns to the next colour, and the new cable comes down. */
+  // Every cable on a page, with its distance from the portrait, so all of them run in and out as one.
+  function cableSet(v) {
+    const set = [];
+    const spine = v.querySelector('.spine');
+    const put = (paths, at, ends) => paths.forEach((p) => set.push({ p, at, len: p.getTotalLength(), ends: p.classList.contains('core') ? ends(p) : [] }));
+    const plugs = all('.plug', spine);
+    const cores = all('.core', spine).filter((p) => !p.closest('.drop'));
+    if (v.id === 'experience' && innerWidth > 900) put(all('.case,.core', spine).filter((p) => !p.closest('.drop')), 0, () => plugs.map((n, i) => [n, climb.at[i]]));
+    else put(all('.case,.core', spine), 0, (p) => (plugs[cores.indexOf(p)] ? [[plugs[cores.indexOf(p)], p.getTotalLength()]] : []));
+    const V = v.getBoundingClientRect();
+    all('.year', v).forEach((sec) => {
+      if (!sec.getClientRects().length) return;
+      const at = sec.querySelector('h3').getBoundingClientRect().bottom - V.top - 10;
+      const box = sec.querySelector(':scope > svg');
+      const yc = all('.core', box);
+      const yp = all('rect', box);
+      put(all('.case,.core', box), at, (p) => (yp[yc.indexOf(p)] ? [[yp[yc.indexOf(p)], at + p.getTotalLength()]] : []));
+    });
+    if (v.id === 'vendors') wires.forEach((w) => {
+      const at = cores[w.ji] ? cores[w.ji].getTotalLength() : 0;
+      const q = all('rect', w.g);
+      put(all('.core', w.g), at, (p) => [[q[0], at], [q[1], at + p.getTotalLength()]]);
+    });
+    return set;
+  }
+  function homeSet() {
+    const up = innerWidth > 900 ? uplink.querySelector('.core').getTotalLength() : 0;
+    const set = [];
+    if (up) all('.case,.core', uplink).forEach((p) => set.push({ p, at: 0, len: up, ends: [[hub, up - 20]] }));
+    Object.values(cableOf).forEach((g) => all('.case,.core', g).forEach((p) => { const len = p.getTotalLength(); set.push({ p, at: up, len, ends: [[g.querySelector('rect'), up + len]] }); }));
+    return set;
+  }
+  const reach = (set, v) => Math.min(Math.max(1, ...set.map((c) => c.at + c.len)), v ? innerHeight + innerWidth : 9999);
+  // Let out this much cable. Infinity puts everything back to normal.
+  function reel(set, out) {
+    set.forEach((c) => {
+      const n = Math.min(c.len, out - c.at);
+      const whole = n >= c.len;
+      c.p.style.strokeDasharray = whole ? '' : `${Math.max(0, n)} ${c.len + 40}`;
+      c.p.style.visibility = n > 0.5 ? '' : 'hidden';
+      c.ends.forEach(([e, at]) => { e.style.visibility = out >= at - 1 ? '' : 'hidden'; });
     });
   }
-  const frameOf = (n) => { const q = n.getBoundingClientRect(); return { x: q.left, y: q.top, w: q.width }; };
-  function shot(key, onHome) {
-    const v = document.getElementById(key);
-    const i = names.indexOf(key);
-    const g = onHome ? cableOf[key] : v.querySelector('.spine .core').parentNode;
-    const core = g.querySelector('.core') || v.querySelector('.spine .core');
-    const shell = (onHome ? g : v.querySelector('.spine')).querySelector('.case');
-    const face = frameOf(onHome ? $('.who') : $('.me img'));
-    const start = onHome && innerWidth > 900 ? points(uplink.querySelector('.core')) : onHome ? [] : [[face.x + face.w / 2, face.y + face.w / 2]];
-    const pen = (n) => { const c = getComputedStyle(n); return { stroke: c.stroke, strokeWidth: c.strokeWidth }; };
-    return { face, i,
-      name: onHome ? textAt($('h1'), 0, 6) : textAt($('.me span')),
-      tabs: (onHome ? ports.map((p) => p.querySelector('b')) : links).map((n) => textAt(n)),
-      title: textAt(onHome ? ports[i].querySelector('b') : v.querySelector('h2')),
-      wire: even([...start, ...points(core)], 110), core: pen(core), shell: pen(shell) };
-  }
-  function flyWord(A, B, fade) {
-    if (!A || !B) return () => {};
-    const big = A.size > B.size ? A : B;
-    const n = el('span', { textContent: big.text });
-    ['fontSize', 'fontWeight', 'fontStretch', 'letterSpacing'].forEach((k) => { n.style[k] = big.font[k]; });
-    layer.append(n);
-    const o = textAt(n);
-    return (e, k) => {
-      const s = mix(A.w, B.w, e) / o.w;
-      n.style.transform = `translate(${mix(A.x, B.x, e) - o.x * s}px,${mix(A.y, B.y, e) - o.y * s}px) scale(${s})`;
-      if (fade) n.style.opacity = fade(k);
-    };
-  }
+  const part = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const slowIn = (k) => k * k;
+  const slowOut = (k) => 1 - (1 - k) ** 3;
+  const frameOf = (n) => { const q = n.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width }; };
+  // The portrait and its ring travel between the middle of the home page and the corner.
   function flyFace(A, B) {
-    if (Math.abs(A.w - B.w) < 2) return () => {};
-    const big = A.w > B.w ? A : B;
+    const big = Math.max(A.w, B.w);
     const who = $('.who').cloneNode(true);
     const small = el('img', { src: $('.me img').src, alt: '', cls: 'small' });
-    who.style.width = big.w + 'px';
+    const ring = rings[0].cloneNode(true);
+    who.style.width = big + 'px';
     who.append(small);
-    layer.append(who);
-    return (e) => {
-      const w = mix(A.w, B.w, e);
-      who.style.transform = `translate(${mix(A.x, B.x, e)}px,${mix(A.y, B.y, e)}px) scale(${w / big.w})`;
-      small.style.opacity = Math.max(0, Math.min(1, (58 - w) / 14));
+    layer.append(who, ring);
+    return (k) => {
+      const e = ease(k);
+      const w = mix(A.w, B.w, e), x = mix(A.x, B.x, e), y = mix(A.y, B.y, e);
+      who.style.transform = `translate(${x - w / 2}px,${y - w / 2}px) scale(${w / big})`;
+      small.style.opacity = part(58 - w, 0, 14);
+      const r = w + 14 + 10 * part(w, 40, 240);
+      ring.style.width = ring.style.height = r + 'px';
+      ring.style.left = x - r / 2 + 'px';
+      ring.style.top = y - r / 2 + 'px';
     };
   }
-  function flyWire(A, B, ms, back) {
-    const parts = ['shell', 'core'].map((k) => {
-      const p = svg('path', {});
-      p.animate([A[k], B[k]], { duration: ms, easing: 'ease-in-out', fill: 'both' });
-      return p;
-    });
-    const light = svg('path', { class: 'light' });
-    const plug = svg('rect', { x: -10, y: -9, width: 20, height: 18, rx: 3 });
-    plug.animate([{ fill: A.core.stroke }, { fill: B.core.stroke }], { duration: ms, fill: 'both' });
-    layer.prepend(svg('svg', {}, ...parts, light, plug));
-    return (e, k) => {
-      // One end stays on the portrait. The far end follows a little later, or leads on the way back.
-      const pts = A.wire.map((a, i) => { const p = 1 + 0.4 * i / 109; const f = back ? 1 - ease((1 - k) ** p) : ease(k ** p); return [mix(a[0], B.wire[i][0], f), mix(a[1], B.wire[i][1], f)]; });
-      const d = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
-      [...parts, light].forEach((p) => p.setAttribute('d', d));
-      light.style.strokeDashoffset = -k * 900;
-      light.style.opacity = Math.sin(k * Math.PI);
-      const z = pts[pts.length - 1];
-      plug.setAttribute('transform', `translate(${z[0]},${z[1]})`);
-    };
-  }
-  function travel(moves, ms, anims, after) {
+  function travel(step, ms, anims, after) {
     const t0 = performance.now();
     let frame = 0;
-    const draw = (k) => moves.forEach((m) => m(ease(k), k));
-    const end = (cutShort) => {
+    const end = () => {
       cancelAnimationFrame(frame);
       busy = null;
-      anims.forEach((a, i) => { if (!i || cutShort === true) a.cancel(); });
+      cam.lead = null;
+      anims.forEach((a) => a.cancel());
       after();
       layer.replaceChildren();
+      if (late && shown) { const v = document.getElementById(shown); laySpine(v); all('.year', v).forEach(wireYear); }
+      late = false;
     };
     const go = (now) => {
-      const k = Math.min(1, Math.max(0, (now - t0) / ms));
-      draw(k);
-      if (k < 1) frame = requestAnimationFrame(go); else frame = requestAnimationFrame(() => end());
+      const t = Math.min(ms, Math.max(0, now - t0));
+      step(t);
+      frame = requestAnimationFrame(t < ms ? go : end);
     };
-    draw(0);
+    busy = end;
+    step(0);
     frame = requestAnimationFrame(go);
-    busy = () => end(true);
   }
-  const leave = (n, cls, top, to, ms) => {
-    n.classList.add(cls);
-    n.style.top = top + 'px';
-    return n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: to }], { duration: ms, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'forwards' });
-  };
-  const enter = (list, from, wait) => list.map((n, i) => n.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 460, delay: wait + i * 50, easing: 'cubic-bezier(.15,.7,.2,1)', fill: 'backwards' }));
+  let late = false;
+  const contents = (v) => all(':scope > .top, :scope > .deck, :scope > .body > *:not(.plist):not(.map), .year > *:not(svg), .map > *:not(svg)', v).filter((n) => n.getClientRects().length);
+  const fade = (list, on, ms, wait) => list.map((n) => n.animate(on ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: wait || 0, easing: 'ease-out', fill: 'both' }));
+  const enter = (list, from) => list.map((n, i) => n.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 50, easing: 'cubic-bezier(.15,.7,.2,1)', fill: 'backwards' }));
+  const freeze = (n, cls, top) => { n.classList.add(cls); n.style.top = top + 'px'; };
+  const thaw = (n, cls) => { n.classList.remove(cls); n.style.top = ''; };
 
   function route() {
     const id = location.hash.slice(1);
@@ -750,15 +756,16 @@
     const calm = first || still.matches || !moving;
     const old = prev || home;
     const top = old.getBoundingClientRect().top;
-    const A = calm ? null : shot(last || next, !last);
+    const A = calm ? null : frameOf(last ? $('.me img') : $('.who'));
     if (last === '') homeY = cam.y = scrollY;
     if (!first) home.classList.add('seen');
+    if (!calm) freeze(old, prev ? 'gone' : 'under', top);
+    const oldSet = calm ? [] : prev ? cableSet(prev) : homeSet();
     shown = next;
     const body = document.body;
     links.forEach((a) => (a.hash === '#' + next ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     views.forEach((v) => v.classList.toggle('open', v.id === next));
     body.classList.toggle('piped', !!next);
-    const lent = (on, ...list) => list.forEach((n) => n && n.classList.toggle('lent', on));
 
     if (!next) {
       delete body.dataset.view;
@@ -771,16 +778,21 @@
       wake();
       if (!first) $('h1').focus({ preventScroll: true });
       if (calm) return;
-      const B = shot(last, true);
+      const set = homeSet();
+      const B = frameOf($('.who'));
+      const go = flyFace(A, B);
+      const [from, to] = [reach(oldSet, true), reach(set)];
       home.classList.add('landing');
-      lent(true, cableOf[last]);
-      const anims = [leave(prev, 'gone', top, 'translateY(26px)', 260), home.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 460, delay: FLIGHT * 0.45, fill: 'backwards' })];
-      travel([flyWire(A, B, FLIGHT, true), flyFace(A.face, B.face), flyWord(A.name, B.name), flyWord(A.title, B.title),
-        ...B.tabs.map((t, i) => (i === A.i ? () => {} : flyWord(A.tabs[i], t, inStrip(A.tabs[i]) ? null : (k) => k)))], FLIGHT, anims, () => {
+      travel((t) => {
+        reel(oldSet, from * (1 - slowIn(part(t, 0, 240))));
+        const k = part(t, 180, 660);
+        go(k);
+        cam.lead = 1 - k;
+        reel(set, to * slowOut(part(t, 620, 1060)));
+      }, 1060, [...fade(contents(prev), false, 200), ...fade([$('.hello'), $('.panel'), net, $('.tally')], true, 420, 480)], () => {
+        reel(oldSet, Infinity); reel(set, Infinity);
         home.classList.remove('landing');
-        lent(false, cableOf[last]);
-        prev.classList.remove('gone');
-        prev.style.top = '';
+        thaw(prev, 'gone');
       });
       return;
     }
@@ -790,44 +802,37 @@
     document.title = v.querySelector('h2').textContent + ' | Sectio Fatkhul';
     scrollTo(0, 0);
     const cur = links[names.indexOf(next)];
-    const room = strip.scrollWidth - strip.clientWidth;
-    const want = Math.max(0, Math.min(room, cur.offsetLeft - strip.clientWidth / 2 + cur.offsetWidth / 2));
-    const shift = strip.scrollLeft - want;
+    const want = cur.offsetLeft - strip.clientWidth / 2 + cur.offsetWidth / 2;
     if (prev && !calm) strip.scrollTo({ left: want, behavior: 'smooth' }); else strip.scrollLeft = want;
     placeMark(!prev || calm);
     if (!first) v.querySelector('h2').focus({ preventScroll: true });
-    if (calm) { laySpine(v); drawMap(); if (cam.w) fly(1); return; }
-
-    const ms = prev ? 720 : FLIGHT;
-    const turn = prev ? Math.sign(names.indexOf(next) - names.indexOf(last)) : 0;
-    drawIn(v, ms);
+    laySpine(v);
+    all('.year', v).forEach(wireYear);
     drawMap();
-    const B = shot(next, false);
+    if (calm) { spinTo(next); if (cam.w) fly(1); return; }
+
+    const set = cableSet(v);
+    const [from, to] = [reach(oldSet, !!prev), reach(set, true)];
     body.classList.add('arriving');
-    const rest = [...v.querySelectorAll(':scope > .top > p, :scope > .deck, :scope > .body')];
-    const anims = [prev ? leave(prev, 'gone', top, `translateX(${-turn * 60}px)`, 220) : leave(home, 'under', top, 'scale(1.05)', 300),
-      ...enter(rest, prev ? `translateX(${turn * 60}px)` : 'translateY(40px)', ms * (prev ? 0.4 : 0.62))];
-    fly(1, turn * 0.5);
-    const moves = [flyWire(A, B, ms)];
-    if (prev) {
-      // The old title goes back to its name in the bar, and the new name grows into the title.
-      const back = B.tabs[A.i] && { ...B.tabs[A.i], x: B.tabs[A.i].x + shift };
-      lent(true, links[A.i], cur);
-      if (A.title && A.title.y > 70) moves.push(flyWord(A.title, back));
-      moves.push(flyWord(A.tabs[B.i], B.title));
-    } else {
-      lent(true, cableOf[next]);
-      moves.push(flyFace(A.face, B.face), flyWord(A.name, B.name), flyWord(A.title, B.title),
-        ...A.tabs.map((t, i) => (i === B.i ? () => {} : flyWord(t, B.tabs[i], inStrip(B.tabs[i]) ? null : (k) => 1 - k))));
-    }
-    travel(moves, ms, anims, () => {
+    const turn = prev ? Math.sign(names.indexOf(next) - names.indexOf(last)) : 0;
+    fly(1, turn * 0.4);
+    // In, turn, out. The three overlap a little, so it reads as one movement.
+    const T = prev ? { up: 240, spin: [300, 170], down: [430, 850], text: 400 } : { up: 320, spin: [460, 220], down: [620, 1040], text: 540 };
+    spinTo(next, ...T.spin);
+    const go = prev ? () => {} : flyFace(A, frameOf($('.me img')));
+    const rider1 = next === 'experience' ? fade([rider], true, 160, T.down[1] - 160) : [];
+    travel((t) => {
+      reel(oldSet, from * (1 - slowIn(part(t, 0, T.up))));
+      if (!prev) { const k = part(t, 200, 680); go(k); cam.lead = k; }
+      reel(set, to * slowOut(part(t, ...T.down)));
+    }, T.down[1], [...fade(prev ? contents(prev) : [$('.hello'), $('.panel'), net], false, 200), ...(prev ? [] : fade([strip, $('.me span')], true, 300, 560)), ...fade(contents(v), true, 340, T.text), ...rider1], () => {
+      reel(oldSet, Infinity); reel(set, Infinity);
       body.classList.remove('arriving');
-      lent(false, cableOf[next], links[A.i], cur);
-      old.classList.remove('gone', 'under');
-      old.style.top = '';
+      thaw(old, prev ? 'gone' : 'under');
+      if (next === 'experience' && innerWidth > 900) drop(true, true);
+      signal(all('.spine .flow', v).slice(0, 1), 60);
     });
   }
-  function inStrip(t) { const s = strip.getBoundingClientRect(); return !!t && (!s.width || (t.x >= s.left - 2 && t.x + t.w <= s.right + 2)); }
   $('.me').addEventListener('click', () => { toTop = true; });
   addEventListener('hashchange', route);
 
@@ -932,7 +937,7 @@
       const above = b.dataset.plug === 'top' && innerWidth > 900;
       const x = (jack ? k.left + k.width / 2 : k.left) - V.left;
       const y = (jack || k.height < 260 ? k.top + k.height / 2 : k.top + 42) - V.top;
-      return { x, y, jack, d: run(above ? [[x0, -2], [x0, y - 48], [x, y - 48], [x, y]] : [[x0, -2], [x0, y], [x, y]], above ? 18 : 16) };
+      return { x, y, jack, d: run(above ? [[x0, -8], [x0, y - 48], [x, y - 48], [x, y]] : [[x0, -8], [x0, y], [x, y]], above ? 18 : 16) };
     });
     const g = (...kids) => svg('g', { class: 'wire' }, ...kids);
     v.querySelector('.spine').replaceChildren(
@@ -951,7 +956,7 @@
     const end = (v.querySelector('.year h3') || v.querySelector('.found')).getBoundingClientRect();
     const x = v.querySelector('.body').getBoundingClientRect().left - V.left + parseFloat(getComputedStyle(v.querySelector('.body')).paddingLeft) + 20;
     const edge = v.querySelector('.deck').getBoundingClientRect().bottom - V.top;
-    const d = run([[x, -2], [x, end.top - V.top + 4]], 0);
+    const d = run([[x, -8], [x, end.top - V.top + 4]], 0);
     spine.replaceChildren(svg('g', { class: 'wire on' }, svg('path', { class: 'case', d }), svg('path', { class: 'core', d }), svg('path', { class: 'flow', d }),
       svg('rect', { class: 'collar', x: x - 13, y: edge - 9, width: 26, height: 12, rx: 3 })));
   }
@@ -965,43 +970,18 @@
     nodes.forEach((n) => n.animate([{ opacity: 0, strokeDashoffset: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.75 }, { opacity: 0, strokeDashoffset: -190 }], { duration: 2200, delay, easing: 'linear' }));
   };
   const pop = (nodes, delay) => nodes.forEach((n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay, fill: 'backwards' }));
-  // On arrival the cable keeps running: down the page, then out to each port in turn.
-  const hold = (nodes, ms) => nodes.forEach((n) => n.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms }));
-  function drawIn(v, ms) {
-    const spine = v.querySelector('.spine');
-    laySpine(v);
-    hold([all('.case', spine)[0], all('.core', spine)[0]].filter(Boolean), ms);
-    if (v.id === 'experience' && innerWidth > 900) {
-      steps.forEach((s, i) => pop([all('.plug', spine)[i]], ms + i * 60));
-      climb.now = 0;
-      rider.style.transform = 'translate(-200px,-200px)';
-      setTimeout(() => { if (shown === 'experience' && climb.path) ride(climb.at[climb.i]); }, ms);
-      return;
-    }
-    if (v.querySelector('[data-plug]')) {
-      const slow = (i) => 380 + Math.min(i, 9) * 50;
-      ['.case', '.core'].forEach((q) => all(q, spine).forEach((p, i) => { if (i) grow([p], slow(i), ms * 0.72); }));
-      all('.plug', spine).forEach((p, i) => { if (i) pop([p], ms * 0.72 + slow(i) - 60); else hold([p], ms); });
-      signal(all('.flow', spine).slice(-1), ms + 500);
-      if (v.id === 'vendors') wires.forEach((w) => grow(all('.core', w.g), 420, ms * 0.8 + w.ji * 45));
-      return;
-    }
-    all('.year', v).forEach(wireYear);
-    signal(all('.flow', spine), ms);
-    all('.year', v).forEach((sec, s) => {
-      const t = ms * 0.8 + s * 160;
-      const n = all('.prow', sec).length;
-      ['.case', '.core'].forEach((q) => all(q, sec).forEach((p, i) => grow([p], 300 + Math.min(i, 8) * 45, t)));
-      all('rect', sec).slice(0, n).forEach((p, i) => pop([p], t + 280 + Math.min(i, 8) * 45));
-    });
-  }
   // Details unfold and fold. The cables are measured on every step, so they stay plugged in.
   const folds = new WeakMap();
+  function stopFold(pane) {
+    const a = folds.get(pane);
+    folds.delete(pane);
+    if (a) a.cancel();
+    pane.classList.remove('folding');
+  }
   function unfold(pane, open) {
-    const old = folds.get(pane);
     const from = pane.hidden ? 0 : pane.offsetHeight;
-    if (old) old.cancel();
-    if (calmNow() || (pane.hidden && !open)) { pane.hidden = !open; return; }
+    stopFold(pane);
+    if (calmNow() || (pane.hidden && !open)) { pane.hidden = !open; pane.classList.remove('folding'); laySpine(pane.closest('.view')); return; }
     pane.hidden = false;
     const full = pane.offsetHeight;
     const c = getComputedStyle(pane);
@@ -1010,7 +990,7 @@
     pane.classList.add('folding');
     const a = pane.animate(open ? [{ ...shut, height: from === full ? 0 : from + 'px' }, wide] : [{ ...wide, height: from + 'px' }, shut], { duration: 360, easing: 'cubic-bezier(.3,0,.1,1)' });
     folds.set(pane, a);
-    const end = () => { if (folds.get(pane) !== a) return; folds.delete(pane); pane.classList.remove('folding'); pane.hidden = !open; };
+    const end = () => { if (folds.get(pane) !== a) return; folds.delete(pane); pane.classList.remove('folding'); pane.hidden = !open; laySpine(pane.closest('.view')); };
     a.onfinish = end;
   }
   // While something above folds, the clicked row stays where it is on screen.
@@ -1039,10 +1019,13 @@
     all('.year', v).forEach(wireYear);
     if (open) setTimeout(() => signal(all('.flow', row.closest('.year')), 0), 400);
   }
-  const spineRO = new ResizeObserver((es) => { if (!busy) es.forEach((e) => laySpine(e.target)); });
-  all('.piped').forEach((v) => spineRO.observe(v));
-  const yearRO = new ResizeObserver((es) => { if (!busy) es.forEach((e) => wireYear(e.target)); });
-  const jobRO = new ResizeObserver((es) => { if (!busy) es.forEach((e) => wireYear(e.target)); });
+  const spineRO = new ResizeObserver((es) => {
+    if (busy) { late = true; return; }
+    new Set(es.map((e) => e.target.closest('.view'))).forEach(laySpine);
+  });
+  all('.piped').forEach((v) => [v, ...all(':scope > .top, :scope > .deck, :scope > .body', v)].forEach((n) => spineRO.observe(n)));
+  const yearRO = new ResizeObserver((es) => { if (busy) late = true; else es.forEach((e) => wireYear(e.target)); });
+  const jobRO = new ResizeObserver((es) => { if (busy) late = true; else es.forEach((e) => wireYear(e.target)); });
   function projectRow(p) {
     const id = 'prj-' + projects.indexOf(p);
     const part = (h, ...body) => el('div', {}, el('h4', { role: 'heading', 'aria-level': '3', textContent: h }), ...body);
@@ -1082,7 +1065,7 @@
   const stairs = $('#stairs');
   const rider = $('#rider');
   const climb = { path: null, at: [], now: 0, frame: 0 };
-  const steps = [...jobRows].reverse().map((row, i) => {
+  const steps = jobRows.map((row, i) => {
     const [, role, firm, period] = [...row.children].map((x) => x.textContent);
     const b = el('button', { type: 'button', cls: 'step', 'aria-pressed': 'false', on: () => pickJob(i) },
       el('em', { textContent: row.closest('.year').querySelector('h3').textContent }), el('b', { textContent: role }), el('span', { textContent: firm }), el('i', { cls: 'jack' }));
@@ -1131,8 +1114,8 @@
     const B = exp.querySelector('.body').getBoundingClientRect();
     const x0 = parseFloat(getComputedStyle(exp.querySelector('.body')).paddingLeft) + 20;
     const spots = steps.map((s) => { const k = s.b.querySelector('.jack').getBoundingClientRect(); return [k.left + k.width / 2 - V.left, k.top + k.height / 2 - V.top]; });
-    // It runs on past the last port and off the screen, because the current job is still going.
-    const pts = [[x0, -2], [x0, spots[0][1]], [V.width, spots[0][1]]];
+    // Newest job first, next to the portrait. The pipe ends at the first job.
+    const pts = [[x0, -8], [x0, spots[0][1]], [spots[spots.length - 1][0], spots[0][1]]];
     climb.spots = spots;
     climb.pane = $('#jobpane').getBoundingClientRect().top - V.top;
     const d = run(pts, 18);
@@ -1155,7 +1138,7 @@
     row.addEventListener('click', () => toggleRow(row, row.getAttribute('aria-expanded') === 'false'));
   });
   [stairs, $('#jobpane'), rider].forEach((n) => { n.hidden = false; });
-  pickJob(steps.length - 1, true);
+  pickJob(0, true);
   all('.year', exp).forEach((y) => jobRO.observe(y));
 
   /* ---------- Education, tools, certificates: pick a box, see inside ---------- */
@@ -1173,8 +1156,8 @@
         set.classList.toggle('has', open);
         if (was && innerWidth > 900) {
           // Same place on the page: the old contents give way to the new ones.
-          pane(was).hidden = true;
-          pane(b).hidden = false;
+          heads.forEach((x) => { stopFold(pane(x)); pane(x).hidden = x !== b; });
+          laySpine(set.closest('.view'));
           if (!calmNow()) enter([...pane(b).children], 'translateX(' + (heads.indexOf(was) < i ? 30 : -30) + 'px)', 0);
         } else {
           if (was) unfold(pane(was), false);
