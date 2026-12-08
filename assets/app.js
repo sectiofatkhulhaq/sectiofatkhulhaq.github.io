@@ -669,8 +669,7 @@
     });
     if (v.id === 'vendors') wires.forEach((w) => {
       const at = cores[w.ji] ? cores[w.ji].getTotalLength() : 0;
-      const q = all('rect', w.g);
-      put(all('.core', w.g), at, (p) => [[q[0], at], [q[1], at + p.getTotalLength()]]);
+      put([w.case, w.core, ...w.hairs], at, (p) => [[w.from, at], [w.to, at + p.getTotalLength()]]);
     });
     return set;
   }
@@ -1167,8 +1166,9 @@
     const heads = all('.node button', set);
     const pane = (b) => document.getElementById(b.getAttribute('aria-controls'));
     heads.forEach((b, i) => {
-      b.setAttribute('aria-expanded', 'false');
-      pane(b).hidden = true;
+      const start = !i && innerWidth > 900;
+      b.setAttribute('aria-expanded', String(start));
+      pane(b).hidden = !start;
       b.addEventListener('click', () => {
         const open = b.getAttribute('aria-expanded') === 'false';
         const was = heads.find((x) => x !== b && x.getAttribute('aria-expanded') === 'true');
@@ -1217,21 +1217,40 @@
   const wires = [];
   let tech = -1;
   let vb = [];
-  const jb = market.map(([t], i) => el('button', { type: 'button', 'data-plug': 'left', textContent: t, 'aria-pressed': 'false', on: () => chooseTech(i) }));
+  const jb = market.map(([t], i) => el('button', { type: 'button', 'data-plug': 'left', 'aria-pressed': 'false', on: () => chooseTech(i) }, el('i', { cls: 'jack' }), t));
   $('#m-jobs').append(...jb);
-  function drawMap() {
+  // On the left the cables are dressed, as on every page. On the right they flow freely, each with a few loose fibres beside it.
+  function drawMap(swing = 0, phase = 0) {
     const M = map.getBoundingClientRect();
     if (!M.width) return;
+    const last = (wires.length - 1) / 2;
     wires.forEach((w, n) => {
       const a = jb[w.ji].getBoundingClientRect();
       const b = vb[n].getBoundingClientRect();
-      const gap = Math.min(7, (a.height - 10) / wires.length);
-      const x1 = a.right - M.left, y1 = a.top + a.height / 2 - M.top + (n - (wires.length - 1) / 2) * gap;
+      const x1 = a.right - M.left, y1 = a.top + a.height / 2 - M.top + (n - last) * Math.min(6, (a.height - 10) / wires.length);
       const x2 = b.left - M.left, y2 = b.top + b.height / 2 - M.top;
-      const m = (x2 - x1) / 2;
-      all('path', w.g).forEach((p) => p.setAttribute('d', `M${x1} ${y1}C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`));
-      [[x1, y1], [x2, y2]].forEach((p, i) => { const q = all('rect', w.g)[i]; q.setAttribute('x', p[0] - 4); q.setAttribute('y', p[1] - 4); });
+      const m = x2 - x1;
+      const sway = swing * Math.sin(phase + n * 0.9);
+      const flow = (lift, pull) => `M${x1} ${y1}C${x1 + m * (0.52 + pull)} ${y1 + lift + sway} ${x2 - m * (0.52 - pull)} ${y2 - lift - sway * 0.7} ${x2} ${y2}`;
+      [w.case, w.core, w.flow].forEach((p) => p.setAttribute('d', flow(0, 0)));
+      const wide = Math.min(1, m / 420);
+      w.hairs.forEach((p, h) => p.setAttribute('d', flow([-46, 34, 78][h] * wide + sway * (h + 1) * 0.5, [0.1, -0.12, 0.2][h])));
+      [[w.from, x1, y1], [w.to, x2, y2]].forEach(([q, x, y]) => { q.setAttribute('cx', x); q.setAttribute('cy', y); });
     });
+  }
+  // Cables that were just plugged in swing a little, then settle.
+  let swinging = 0;
+  function swing() {
+    cancelAnimationFrame(swinging);
+    if (calmNow()) return;
+    const t0 = performance.now();
+    const go = (now) => {
+      const t = Math.max(0, now - t0) / 1900;
+      if (t >= 1 || busy) { drawMap(); return; }
+      drawMap(30 * Math.min(1, t * 6) * (1 - t) ** 2, t * 13);
+      swinging = requestAnimationFrame(go);
+    };
+    swinging = requestAnimationFrame(go);
   }
   function chooseTech(i) {
     const first = tech < 0;
@@ -1241,14 +1260,17 @@
     vb = list.map((v, n) => el('button', { type: 'button', textContent: v, 'aria-pressed': 'false', on: () => chooseVendor(n) }));
     $('#m-vendors').replaceChildren(...vb);
     wires.length = 0;
-    wires.push(...list.map(() => ({ ji: i, g: svg('g', { class: 'on' }, svg('path', { class: 'case' }), svg('path', { class: 'core' }), svg('path', { class: 'flow' }), svg('rect', { width: 8, height: 8, rx: 2 }), svg('rect', { width: 8, height: 8, rx: 2 })) })));
-    mapSvg.replaceChildren(...wires.map((w) => w.g));
+    const path = (cls) => svg('path', { class: cls });
+    wires.push(...list.map(() => ({ ji: i, case: path('case'), core: path('core'), flow: path('flow'), hairs: [0, 1, 2].map(() => path('hair')), from: svg('circle', { r: 3.5 }), to: svg('circle', { r: 5 }) })));
+    const layer1 = (pick) => svg('g', { class: 'wire' }, ...wires.flatMap(pick));
+    mapSvg.replaceChildren(layer1((w) => w.hairs), layer1((w) => w.case), layer1((w) => w.core), layer1((w) => [w.from, w.to]), layer1((w) => w.flow));
     drawMap();
     if (first || calmNow()) return;
-    wires.forEach((w, n) => grow(all('.case,.core', w.g), 420, n * 35));
-    fade(vb, true, 260, 120);
+    wires.forEach((w, n) => { grow([w.case, w.core], 480, n * 35); grow(w.hairs, 700, 80 + n * 35); pop([w.to], 440 + n * 35); });
+    swing();
+    fade(vb, true, 260, 60);
     signal([all('#vendors .spine .flow')[i]].filter(Boolean), 0);
-    signal(wires.map((w) => w.g.querySelector('.flow')), 350);
+    signal(wires.map((w) => w.flow), 420);
   }
   // Choosing a vendor outlines the other technologies it appears in.
   function chooseVendor(n) {
@@ -1258,7 +1280,7 @@
     jb.forEach((b, i) => b.classList.toggle('also', on && i !== tech && market[i][1].includes(name)));
   }
   chooseTech(0);
-  const mapRO = new ResizeObserver(drawMap);
+  const mapRO = new ResizeObserver(() => drawMap());
   mapRO.observe(map);
 
   /* ---------- Lab: attack the network ---------- */
