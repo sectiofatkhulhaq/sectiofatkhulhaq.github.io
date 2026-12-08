@@ -882,7 +882,9 @@
       const A = from.getBoundingClientRect();
       pick(b);
       box.classList.toggle('picked-one', !!b);
-      $('#labnow').textContent = b ? menu.find((m) => m.dataset.open === b.dataset.for).querySelector('b').textContent : '';
+      const card = b && menu.find((m) => m.dataset.open === b.dataset.for);
+      $('#labsay b').textContent = card ? card.querySelector('b').textContent : '';
+      $('#labsay span').textContent = card ? card.querySelector('.dd').textContent : 'One network, six exercises. Choose a device to go inside. Safe to break.';
       if (b && scrollY > 0) scrollTo(0, 0);
       laySpine(box);
       const pane = $(b ? '#' + b.dataset.for : '#l-start');
@@ -1892,6 +1894,7 @@
     all('.gate').forEach((g) => g.classList.remove('hit'));
     all('.server').forEach((n) => n.classList.toggle('down', s.down !== undefined && Number(n.dataset.n) === s.down));
     scene.classList.add('picked');
+    if (innerWidth <= 900) scrollTo({ top: scrollY + $('#send').getBoundingClientRect().top - 82, behavior: still.matches ? 'auto' : 'smooth' });
     all('.strand,.stop').forEach((n) => n.classList.toggle('on', n.dataset.s === key));
     all('.pulse').forEach((p) => { p.style.visibility = 'hidden'; });
     const fig = all('.fig').find((f) => f.getBoundingClientRect().width > 0);
@@ -1910,9 +1913,19 @@
       if (k < 1) { frame = requestAnimationFrame(step); return; }
       dot.style.visibility = 'hidden';
       verdict(key);
+      // On a small screen, keep the place where it ended above the answer.
+      if (innerWidth <= 900) {
+        const q = new DOMPoint(track.getPointAtLength(len).x, track.getPointAtLength(len).y).matrixTransform(track.getScreenCTM());
+        const over = q.y - ($('.verdict').getBoundingClientRect().top - 46);
+        if (over > 0) scrollBy({ top: over, behavior: 'smooth' });
+      }
     };
     frame = requestAnimationFrame(step);
   }
+  // On a small screen the result stays in view at the bottom while the drawing scrolls.
+  const placeVerdict = () => { const box = innerWidth <= 900 ? $('#l-attack') : $('#l-attack .console'); if ($('.verdict').parentNode !== box) box.append($('.verdict')); };
+  placeVerdict();
+  addEventListener('resize', placeVerdict);
   $('#send').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (b) send(b.dataset.s);
@@ -1945,6 +1958,7 @@
   const icon = (d) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d }));
   const word = (a) => el('span', { cls: a === 'Allow' ? 'allow' : 'deny', textContent: a });
   function drawRules(focus) {
+    const was = new Map(all('#rules li').map((n) => [n.dataset.r, n.getBoundingClientRect().top]));
     $('#rules').replaceChildren(...rb.map((r, i) => {
       const q = R[r.k];
       const move = (d) => () => {
@@ -1958,8 +1972,13 @@
       const line = el('span', {}, 'From ' + q.s + ' to ' + q.d + ', ' + (q.p === 'any' ? 'any service' : q.p) + ': ');
       const act = word(q.a);
       line.append(act);
-      return el('li', { cls: r.on ? '' : 'off' }, el('span', { cls: 'num', textContent: i + 1 }), el('div', { cls: 'txt' }, el('b', { textContent: q.n }), line), sw, el('div', { cls: 'mv' }, up, dn));
+      return el('li', { cls: r.on ? '' : 'off', 'data-r': r.k }, el('span', { cls: 'num', textContent: i + 1 }), el('div', { cls: 'txt' }, el('b', { textContent: q.n }), line), sw, el('div', { cls: 'mv' }, up, dn));
     }));
+    // A rule that moves slides to its new place, and the others make room.
+    if (focus && !calmNow()) all('#rules li').forEach((n) => {
+      const d = was.get(n.dataset.r) - n.getBoundingClientRect().top;
+      if (d) n.animate([{ transform: `translateY(${d}px)`, zIndex: n.dataset.r === focus[0] ? 2 : 1 }, { transform: 'none', zIndex: n.dataset.r === focus[0] ? 2 : 1 }], { duration: 300, easing: 'cubic-bezier(.3,0,.1,1)' });
+    });
     let ok = 0;
     const why = [];
     $('#tests').replaceChildren(...T.map((t) => {
@@ -1972,6 +1991,7 @@
         el('div', {}, el('b', { textContent: t.n }), el('span', { textContent: (got === 'Allow' ? 'Allowed ' : 'Denied ') + by + (good ? '' : '. Should be ' + (t.want === 'Allow' ? 'allowed' : 'denied')) })));
     }));
     $('#score').textContent = ok + ' of ' + T.length + ' connections correct';
+    $('#mini').replaceChildren(el('b', { textContent: ok + ' of ' + T.length }), ...all('#tests li').map((n) => { const i = el('i', { cls: n.className }); i.append(n.querySelector('svg').cloneNode(true)); return i; }));
     const exposed = rb.find((r) => r.k === 'temp').on;
     $('#r-msg').textContent = ok < T.length
       ? 'Look at which rule is catching “' + why[0][0].n + '”.'
@@ -2014,7 +2034,12 @@
   let topic = 0, way = 0, typing = 0;
   const inLang = () => DRAFTS[root.lang === 'id' ? 'id' : 'en'][topic];
   const full = () => own[topic] === null ? inLang()[1] : own[topic];
-  const address = () => { $('#send-mail').href = 'mailto:' + addr + '?subject=' + encodeURIComponent(inLang()[0]) + '&body=' + encodeURIComponent(full().replace(/\n/g, '\r\n')); };
+  // Many computers have no email app set up, so the message can also open in webmail.
+  const address = () => {
+    const s = encodeURIComponent(inLang()[0]), b = encodeURIComponent(full().replace(/\n/g, '\r\n')), t = encodeURIComponent(addr);
+    const to = { gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${t}&su=${s}&body=${b}`, outlook: `https://outlook.office.com/mail/deeplink/compose?to=${t}&subject=${s}&body=${b}`, app: `mailto:${addr}?subject=${s}&body=${b}` };
+    all('#mails a').forEach((a) => { a.href = to[a.dataset.m]; });
+  };
   function write(quick) {
     cancelAnimationFrame(typing);
     typing = 0;
@@ -2031,6 +2056,12 @@
     typing = requestAnimationFrame(go);
   }
   msg.addEventListener('focus', () => { if (typing) write(true); });
+  // A click on a [blank] selects all of it, so typing fills it in.
+  msg.addEventListener('click', () => {
+    if (msg.selectionStart !== msg.selectionEnd) return;
+    const i = msg.selectionStart;
+    for (const m of msg.value.matchAll(/\[[^\]\n]*\]/g)) if (i > m.index && i < m.index + m[0].length) { msg.setSelectionRange(m.index, m.index + m[0].length); return; }
+  });
   msg.addEventListener('input', () => { own[topic] = msg.value; address(); });
   // Three cables: portrait to subject, subject to message, message to the way it is sent.
   const cordBox = ropeBox(talk.querySelector('.cord'));
@@ -2087,14 +2118,14 @@
     try { await navigator.clipboard.writeText(text); b.textContent = ok; } catch (e) { pickFrom(); b.textContent = 'Selected, press Ctrl+C'; }
     setTimeout(() => { b.textContent = again; }, 2600);
   };
-  $('#copy').addEventListener('click', (e) => copyText(e.currentTarget, addr, 'Address copied', 'Copy address', () => getSelection().selectAllChildren(mail)));
+  $('#copy').addEventListener('click', (e) => copyText(e.currentTarget, addr, 'Copied', 'Copy', () => getSelection().selectAllChildren(mail)));
   $('#send-in').addEventListener('click', (e) => {
     if (typing) write(true);
     // The tab must open in the same moment as the click, or the browser blocks it.
     copyText(e.currentTarget, full(), 'Message copied, paste it there', 'Copy message and open', () => msg.select());
     window.open('https://www.linkedin.com/in/sectiofatkhul', '_blank', 'noopener,noreferrer');
   });
-  ['#why', '#sheet', '#send-mail', '#copy', '#send-in'].forEach((q) => { $(q).hidden = false; });
+  ['#why', '#sheet', '#mails', '#with', '#copy', '#send-in'].forEach((q) => { $(q).hidden = false; });
   relay.contact = () => cordMove.lay(aimCord);
   extra.contact = (put, cores) => {
     if (slim()) return;

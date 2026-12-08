@@ -90,7 +90,7 @@
   const map = $('#dc');
   const wires = svg('svg', { 'aria-hidden': 'true' });
   const nodeBtn = (id, label) => {
-    const b = el('button', { type: 'button', cls: 'nd', 'aria-pressed': 'false', on: () => { device = id; drawCard(); mark(); if (innerWidth <= 900) $('#dccard').scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); } }, el('span', { textContent: label }), el('i'));
+    const b = el('button', { type: 'button', cls: 'nd', 'aria-pressed': 'false', on: () => { device = id; drawCard(); mark(); } }, el('span', { textContent: label }), el('i'));
     nodes[id] = b;
     return b;
   };
@@ -136,10 +136,11 @@
   function flip(id) { if (dead.has(id)) dead.delete(id); else dead.add(id); refresh(true); }
   function drawCard() {
     const box = $('#dccard');
+    $('#l-map').classList.toggle('sel', !!device);
     if (device) {
       const off = dead.has(device);
       box.replaceChildren(el('h3', { role: 'heading', 'aria-level': '2', textContent: label(device) }), el('p', { textContent: (OUT[device] || KIT[device.slice(0, -1)])[1] }),
-        pill(off ? 'Bring it back' : 'Take it offline', () => { flip(device); box.querySelector('button').focus({ preventScroll: true }); }));
+        pill(off ? 'Bring it back' : 'Take it offline', () => { flip(device); box.querySelector('button').focus({ preventScroll: true }); }), el('p', { cls: 'dcnote', 'aria-hidden': 'true', textContent: dead.size ? $('#dcmsg').textContent : '' }));
     } else {
       const s = SERVICES.find((x) => x[0] === service);
       box.replaceChildren(el('h3', { role: 'heading', 'aria-level': '2', textContent: s[1] }), el('p', { textContent: s[2] }), el('p', { cls: 'quiet', textContent: 'Select any device on the map to learn what it does or take it offline.' }));
@@ -358,4 +359,5 @@
     $('#neta').replaceChildren(el('h3', { role: 'heading', 'aria-level': '2', textContent: 'Why it matters' }), el('p', { textContent: 'Every firewall rule, route and VLAN depends on getting these boundaries right. One wrong prefix can open far more than intended.' }));
   }
   netStart();
+  new MutationObserver(() => { const n = $('.dcnote'); if (n) n.textContent = dead.size ? $('#dcmsg').textContent : ''; }).observe($('#dcmsg'), { childList: true, characterData: true, subtree: true });
 })();
