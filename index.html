@@ -36,12 +36,12 @@
   <nav class="links" aria-label="Sections">
     <a href="#projects">Projects</a>
     <a href="#experience">Experience</a>
-    <a href="#education">Education</a>
+    <a href="#certificates">Certificates</a>
     <a href="#vendors">Vendors</a>
     <a href="#tools">Tools</a>
-    <a href="#certificates">Certificates</a>
-    <a href="#contact">Contact</a>
+    <a href="#education">Education</a>
     <a href="#lab">Lab</a>
+    <a href="#contact">Contact</a>
   </nav>
   <p class="tally" id="tally" hidden><span id="tally-t"></span> <button type="button" class="motion" hidden>Pause motion</button></p>
   <div class="acts">
@@ -67,12 +67,12 @@
   <nav class="panel" aria-label="Explore">
     <a class="port" href="#projects"><i class="jack"></i><b>Projects</b><span>Delivered client solutions</span></a>
     <a class="port" href="#experience"><i class="jack"></i><b>Experience</b><span>Roles and responsibilities</span></a>
-    <a class="port" href="#education"><i class="jack"></i><b>Education</b><span>Degrees and coursework</span></a>
+    <a class="port" href="#certificates"><i class="jack"></i><b>Certificates</b><span>Professional credentials</span></a>
     <a class="port" href="#vendors"><i class="jack"></i><b>Vendors</b><span>35 names, by technology</span></a>
     <a class="port" href="#tools"><i class="jack"></i><b>Tools</b><span>For every step of the work</span></a>
-    <a class="port" href="#certificates"><i class="jack"></i><b>Certificates</b><span>Professional credentials</span></a>
-    <a class="port" href="#contact"><i class="jack"></i><b>Contact</b><span>Discuss a role or project</span></a>
+    <a class="port" href="#education"><i class="jack"></i><b>Education</b><span>From school to degree</span></a>
     <a class="port" href="#lab"><i class="jack"></i><b>Lab</b><span>Interactive security challenges</span></a>
+    <a class="port" href="#contact"><i class="jack"></i><b>Contact</b><span>Discuss a role or project</span></a>
   </nav>
 </section>
 
@@ -134,23 +134,14 @@
   </div>
 </section>
 
-<section class="view piped" id="education">
+<section class="view piped" id="certificates">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Education</h2><p>Telecommunication engineering and computer systems.</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Certificates</h2><p>Choose one to see it up close.</p><div class="chips" id="c-from" role="group" aria-label="Issuer"></div></div>
   <div class="deck strip"></div>
   <div class="body">
-    <div class="lanes" id="lanes">
-      <svg class="run" aria-hidden="true"></svg>
-      <article class="lane" data-from="2025.7" data-to="now"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-bin"><i class="jack"></i><b class="t">Universitas Bina Nusantara</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">2025 to present, in progress</span></button></h3>
-        <div class="deep" id="s-bin"><p>In progress. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Cybersecurity Fundamentals</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li></ul></div></article>
-      <article class="lane" data-from="2020.7" data-to="2023.7"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-pnj"><i class="jack"></i><b class="t">Politeknik Negeri Jakarta</b><span class="deg">Diploma in Telecommunication Engineering</span><span class="gp">2020 to 2023, GPA 3.48 of 4.00</span></button></h3>
-        <div class="deep" id="s-pnj"><p>Completed. Relevant courses:</p><ul class="items plain"><li>Telecommunication Networks</li><li>Digital Communication Systems</li><li>Signals and Systems</li><li>Antennas and Wave Propagation</li><li>Digital Signal Processing</li></ul></div></article>
-      <article class="lane" data-from="2022.05" data-to="2023.6"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-own"><i class="jack"></i><b class="t">Student projects</b><span class="deg">Devices I built while studying</span><span class="gp">2022 to 2023, 5 projects</span></button></h3>
-        <div class="deep" id="s-own"><ul class="items "><li data-at="2023.4"><b>Sign language interpreter</b>for ordering food, 2023</li><li data-at="2022.95"><b>Fire detector</b>on Arduino, 2022</li><li data-at="2022.72"><b>Smart gate</b>controlled by phone, 2022</li><li data-at="2022.49"><b>Attendance device</b>over GSM, 2022</li><li data-at="2022.26"><b>Plant watering</b>with IoT sensors, 2022</li></ul></div></article>
-      <article class="lane" data-from="2020.7" data-to="2021.95"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-gun"><i class="jack"></i><b class="t">Universitas Gunadarma</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">2020 to 2021, GPA 3.93 of 4.00</span></button></h3>
-        <div class="deep" id="s-gun"><p>Three semesters. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li><li>Discrete Mathematics</li></ul></div></article>
-    </div>
-    <p class="note">Languages: Indonesian (native) and English (intermediate).</p>
+    <noscript><p>The gallery needs JavaScript. I hold NSE 1 to NSE 5 from Fortinet, RSE and RCNA from Ruijie Networks, and two BNSP certificates.</p></noscript>
+    <ul class="wall" id="wall"></ul>
+    <div class="rest" id="rest" data-plug="left" hidden><h3 role="heading" aria-level="2">More certificates</h3><ul></ul></div>
   </div>
 </section>
 
@@ -184,36 +175,23 @@
   </div>
 </section>
 
-<section class="view piped" id="certificates">
+<section class="view piped" id="education">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Certificates</h2><p>Choose one to see it up close.</p><div class="chips" id="c-from" role="group" aria-label="Issuer"></div></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Education</h2><p>Networks since vocational school, then telecommunication and computer systems.</p></div>
   <div class="deck strip"></div>
   <div class="body">
-    <noscript><p>The gallery needs JavaScript. I hold NSE 1 to NSE 5 from Fortinet, RSE and RCNA from Ruijie Networks, and two BNSP certificates.</p></noscript>
-    <ul class="wall" id="wall"></ul>
-    <div class="rest" id="rest" data-plug="left" hidden><h3 role="heading" aria-level="2">More certificates</h3><ul></ul></div>
-  </div>
-</section>
-
-<section class="view piped" id="contact">
-  <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Contact</h2><p>Tell me what it is about, and the first message is ready to send.</p></div>
-  <div class="deck strip"></div>
-  <div class="body">
-    <div class="talk" id="talk">
-      <svg class="cord" aria-hidden="true"></svg>
-      <div class="why" id="why" role="group" aria-label="What is it about?" hidden>
-        <button type="button"><i class="jack"></i><b>A role</b><span>You are hiring</span></button>
-        <button type="button"><i class="jack"></i><b>A project</b><span>You need it delivered</span></button>
-        <button type="button"><i class="jack"></i><b>Advice</b><span>You want a second opinion</span></button>
-      </div>
-      <div class="sheet" id="sheet" hidden><label for="msg">Your message</label><textarea id="msg" rows="8" maxlength="1500" spellcheck="false"></textarea><p>No passwords, IP addresses or client data.</p></div>
-      <div class="ways" id="ways">
-        <div class="way"><h3 role="heading" aria-level="2">Email</h3><p class="mail"><a id="mail" href="https://www.linkedin.com/in/sectiofatkhul" rel="noopener noreferrer">sectiofatkhulhaq [at] gmail.com</a> <button id="copy" type="button" hidden>Copy</button></p><p class="with" id="with" hidden>Open the message in</p><p class="go" id="mails" hidden><a data-m="gmail" target="_blank" rel="noopener noreferrer">Gmail</a><a data-m="outlook" target="_blank" rel="noopener noreferrer">Outlook</a><a id="send-mail" data-m="app">Email app</a></p></div>
-        <div class="way"><h3 role="heading" aria-level="2">LinkedIn</h3><p class="mail"><a href="https://www.linkedin.com/in/sectiofatkhul" target="_blank" rel="noopener noreferrer">linkedin.com/in/sectiofatkhul</a></p><p class="go"><button id="send-in" type="button" hidden>Copy message and open</button></p></div>
-      </div>
+    <div class="lanes" id="lanes">
+      <svg class="run" aria-hidden="true"></svg>
+      <article class="lane" data-from="2025.7" data-to="now"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-bin"><i class="jack"></i><b class="t">Universitas Bina Nusantara</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">2025 to present, in progress</span></button></h3>
+        <div class="deep" id="s-bin"><p>In progress. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Cybersecurity Fundamentals</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li></ul></div></article>
+      <article class="lane" data-from="2020.7" data-to="2023.7"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-pnj"><i class="jack"></i><b class="t">Politeknik Negeri Jakarta</b><span class="deg">Diploma in Telecommunication Engineering</span><span class="gp">2020 to 2023, GPA 3.48 of 4.00</span></button></h3>
+        <div class="deep" id="s-pnj"><p>Telecommunication networks, digital communication, signals, antennas and wave propagation. Devices I built while studying:</p><ul class="items"><li data-at="2023.4"><b>Sign language interpreter</b>for ordering food, 2023</li><li data-at="2022.95"><b>Fire detector</b>on Arduino, 2022</li><li data-at="2022.72"><b>Smart gate</b>controlled by phone, 2022</li><li data-at="2022.49"><b>Attendance device</b>over GSM, 2022</li><li data-at="2022.26"><b>Plant watering</b>with IoT sensors, 2022</li></ul></div></article>
+      <article class="lane side" data-from="2020.7" data-to="2021.6"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-gun"><i class="jack"></i><b class="t">Universitas Gunadarma</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">2020 to 2021, GPA 3.93 of 4.00</span></button></h3>
+        <div class="deep" id="s-gun"><p>About two semesters, at the same time as Politeknik Negeri Jakarta. I then chose to finish the diploma there. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li><li>Discrete Mathematics</li></ul></div></article>
+      <article class="lane" data-from="2017.55" data-to="2020.45"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-smk"><i class="jack"></i><b class="t">SMK PKP 2 JIS</b><span class="deg">Computer and Network Engineering</span><span class="gp">2017 to 2020, vocational high school</span></button></h3>
+        <div class="deep" id="s-smk"><p>Where networking started for me. In these years:</p><ul class="items"><li><b>First internship</b>National Civil Service Agency, 2019</li><li><b>BNSP Network Technician</b>Certificate, 2019</li><li><b>BNSP Network Administrator</b>Certificate, 2020</li></ul></div></article>
     </div>
-    <p class="note">Greater Jakarta, Indonesia. My full CV is available on request. You can also see my <a href="https://github.com/sectiofatkhulhaq" target="_blank" rel="noopener noreferrer">GitHub</a>. This site sets no cookies and runs no trackers.</p>
+    <p class="note">Languages: Indonesian (native) and English (intermediate).</p>
   </div>
 </section>
 
@@ -275,6 +253,28 @@
       <div class="wideb"><h3 role="heading" aria-level="2">What is the cause?</h3><div id="fans" class="many"></div><p id="fmsg" aria-live="polite"></p></div>
     </div>
     <div id="l-net" class="bench"><div class="pair"><div id="netq" data-plug="left"></div><div id="neta" aria-live="polite"></div></div></div>
+  </div>
+</section>
+
+<section class="view piped" id="contact">
+  <svg class="spine" aria-hidden="true"></svg>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Contact</h2><p>Tell me what it is about, and the first message is ready to send.</p></div>
+  <div class="deck strip"></div>
+  <div class="body">
+    <div class="talk" id="talk">
+      <svg class="cord" aria-hidden="true"></svg>
+      <div class="why" id="why" role="group" aria-label="What is it about?" hidden>
+        <button type="button"><i class="jack"></i><b>A role</b><span>You are hiring</span></button>
+        <button type="button"><i class="jack"></i><b>A project</b><span>You need it delivered</span></button>
+        <button type="button"><i class="jack"></i><b>Advice</b><span>You want a second opinion</span></button>
+      </div>
+      <div class="sheet" id="sheet" hidden><label for="msg">Your message</label><textarea id="msg" rows="8" maxlength="1500" spellcheck="false"></textarea><p>No passwords, IP addresses or client data.</p></div>
+      <div class="ways" id="ways">
+        <div class="way"><h3 role="heading" aria-level="2">Email</h3><p class="mail"><a id="mail" href="https://www.linkedin.com/in/sectiofatkhul" rel="noopener noreferrer">sectiofatkhulhaq [at] gmail.com</a> <button id="copy" type="button" hidden>Copy</button></p><p class="with" id="with" hidden>Open the message in</p><p class="go" id="mails" hidden><a data-m="gmail" target="_blank" rel="noopener noreferrer">Gmail</a><a data-m="outlook" target="_blank" rel="noopener noreferrer">Outlook</a><a id="send-mail" data-m="app">Email app</a></p></div>
+        <div class="way"><h3 role="heading" aria-level="2">LinkedIn</h3><p class="mail"><a href="https://www.linkedin.com/in/sectiofatkhul" target="_blank" rel="noopener noreferrer">linkedin.com/in/sectiofatkhul</a></p><p class="go"><button id="send-in" type="button" hidden>Copy message and open</button></p></div>
+      </div>
+    </div>
+    <p class="note">Greater Jakarta, Indonesia. My full CV is available on request. You can also see my <a href="https://github.com/sectiofatkhulhaq" target="_blank" rel="noopener noreferrer">GitHub</a>. This site sets no cookies and runs no trackers.</p>
   </div>
 </section>
 </main>

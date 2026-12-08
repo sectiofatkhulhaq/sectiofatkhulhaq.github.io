@@ -313,7 +313,13 @@
     }`;
   const glc = $('#gl');
   const gl = glc.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
-  const GL = { load: 1, slow: 0, sharp: 1 };
+  const GL = { load: 1, slow: 0, sharp: 1, every: 1, beat: 0 };
+  // Without a real graphics chip the light starts in a lighter form, so cables and text always move smoothly.
+  if (gl) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (/swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) Object.assign(GL, { load: 0.6, sharp: 0.55, every: 3 });
+  }
+  const turnOf = () => GL.beat++ % GL.every === 0;
   function glMake(vs, fs) {
     const part = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
     const pr = gl.createProgram();
@@ -547,8 +553,8 @@
     glowOf[col] = c;
     return c;
   }
-  function paint() {
-    glPaint();
+  function paint(part) {
+    if (!part || turnOf()) glPaint();
     if (shown || scrollY > N.top + N.h) return;
     const K = inks();
     const dark = isDark();
@@ -611,11 +617,11 @@
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     N.time += dt;
-    // On a slow device, lower the resolution first, then the number of fibres.
+    // On a slow device, lower the resolution first, then the number of fibres, then how often they are drawn.
     GL.slow = dt > 0.03 ? GL.slow + dt : Math.max(0, GL.slow - dt);
-    if (GL.slow > 0.5 && GL.load > 0.4) {
+    if (GL.slow > 0.3 && GL.every < 3) {
       GL.slow = 0;
-      if (GL.sharp > 0.7) { GL.sharp = 0.65; sizeWorld(); } else GL.load *= 0.6;
+      if (GL.sharp > 0.7) { GL.sharp = 0.65; sizeWorld(); } else if (GL.load > 0.5) GL.load = 0.5; else GL.every++;
     }
     N.grow = Math.min(1, N.grow + dt / 1.5);
     const to = shown ? 1 : 0;
@@ -629,8 +635,9 @@
     if (shown) {
       const c = LIGHT[shown] || LIGHT.lab;
       cam.tint = cam.tint.map((v, i) => v + (c[i] - v) * Math.min(1, dt * 7));
-      glPaint();
-      if (cam.rest > 0 || cam.nav < 1 || cam.turn < 1) loop = requestAnimationFrame(tick);
+      const more = cam.rest > 0 || cam.nav < 1 || cam.turn < 1;
+      if (turnOf() || !more) glPaint();
+      if (more) loop = requestAnimationFrame(tick);
       return;
     }
     // The space turns a little towards the cursor, or drifts by itself on touch screens.
@@ -638,7 +645,7 @@
     N.rx += (aim[0] - N.rx) * Math.min(1, dt * 2.6);
     N.ry += (aim[1] - N.ry) * Math.min(1, dt * 2.6);
     if (scrollY < N.top + N.h) step(dt);
-    paint();
+    paint(true);
     loop = requestAnimationFrame(tick);
   }
   function wake() { if (!loop && moving) { last = performance.now(); loop = requestAnimationFrame(tick); } }
@@ -951,6 +958,56 @@
   }
   $('.me').addEventListener('click', () => { toTop = true; });
   addEventListener('hashchange', route);
+
+  /* ---------- Small screens: the portrait opens all pages at once ---------- */
+  const me = $('.me');
+  const sheet8 = el('nav', { id: 'menu', 'aria-label': 'All pages', hidden: true });
+  const wires8 = svg('svg', { 'aria-hidden': 'true' });
+  const shade8 = el('div', { cls: 'shade8', hidden: true, on: () => menu(false) });
+  sheet8.append(wires8, el('div', { cls: 'eight' }, ...ports.map((p) => el('a', { cls: 'port', href: p.hash }, el('i', { cls: 'jack' }), el('b', { textContent: p.querySelector('b').textContent })))), el('a', { cls: 'tohome', href: '#home', textContent: 'Home' }));
+  me.after(sheet8);
+  document.body.append(shade8);
+  me.append(el('i', { cls: 'all8', 'aria-hidden': 'true' }));
+  const small8 = () => innerWidth <= 900 && !!shown;
+  function nameMe() {
+    const on = innerWidth <= 900;
+    if (on) { me.setAttribute('role', 'button'); me.setAttribute('aria-expanded', String(!sheet8.hidden)); me.setAttribute('aria-controls', 'menu'); me.setAttribute('aria-label', 'All pages'); }
+    else { ['role', 'aria-expanded', 'aria-controls'].forEach((k) => me.removeAttribute(k)); me.setAttribute('aria-label', 'Sectio, home'); }
+  }
+  // One cable from the portrait, with a rail above each row of pages.
+  function wireMenu() {
+    const M = sheet8.getBoundingClientRect(), f = me.querySelector('img').getBoundingClientRect();
+    const x0 = f.left + f.width / 2 - M.left, g = [];
+    all('.port', sheet8).forEach((a, i) => {
+      const k = a.querySelector('.jack').getBoundingClientRect(), x = k.left + k.width / 2 - M.left, y = k.top + k.height / 2 - M.top;
+      const low = i > 3, rail = k.top - M.top - 11;
+      g.push({ a, x, y, d: run(low ? [[x0, -8], [x0, 7], [9, 7], [9, rail], [x, rail], [x, y]] : [[x0, -8], [x0, rail], [x, rail], [x, y]], 9) });
+    });
+    const part = (cls) => g.map((w) => svg('g', { class: 'wire' }, svg('path', { class: cls, d: w.d })));
+    wires8.replaceChildren(...part('case'), ...part('core'), ...g.map((w) => { const n = svg('rect', { class: 'plug', x: w.x - 9, y: w.y - 8, width: 18, height: 16, rx: 3 }); n.style.fill = 'color-mix(in srgb,' + getComputedStyle(w.a).getPropertyValue('--pk') + ',var(--corelift))'; return n; }));
+  }
+  function menu(open, back) {
+    if (open === !sheet8.hidden) return;
+    sheet8.hidden = shade8.hidden = !open;
+    document.body.classList.toggle('menu8', open);
+    nameMe();
+    if (!open) { if (back) me.focus(); return; }
+    all('.port', sheet8).forEach((a) => { if (a.hash.slice(1) === shown) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    wireMenu();
+    if (calmNow()) return;
+    sheet8.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+    shade8.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    grow(all('path', wires8), 340, 40);
+    all('.plug', wires8).forEach((n, i) => pop([n], 190 + i * 22));
+  }
+  me.addEventListener('click', (e) => { if (!small8()) return; e.preventDefault(); menu(sheet8.hidden, true); });
+  me.addEventListener('keydown', (e) => { if (e.key === ' ' && small8()) { e.preventDefault(); menu(sheet8.hidden, true); } });
+  sheet8.addEventListener('click', (e) => { if (e.target.closest('a')) menu(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet8.hidden) { e.stopImmediatePropagation(); menu(false, true); } }, true);
+  document.addEventListener('focusin', (e) => { if (!sheet8.hidden && !sheet8.contains(e.target) && !me.contains(e.target)) menu(false); });
+  addEventListener('hashchange', () => menu(false));
+  addEventListener('resize', () => { if (!sheet8.hidden && innerWidth > 900) menu(false); else if (!sheet8.hidden) wireMenu(); nameMe(); });
+  nameMe();
 
   /* ---------- Pick one, see one ---------- */
   all('[data-tabs]').forEach((box) => {
@@ -1427,9 +1484,8 @@
     climb.path = path;
     climb.dx = B.left - V.left; climb.dy = B.top - V.top;
     const len = path.getTotalLength();
-    const line = [];
-    for (let q = 0; q <= len; q += 3) { const p = path.getPointAtLength(q); line.push([q, p.x, p.y]); }
-    climb.at = spots.map((s) => line.reduce((best, p) => { const e = Math.hypot(p[1] - s[0], p[2] - s[1]); return e < best[0] ? [e, p[0]] : best; }, [1e9, 0])[1]);
+    // All jobs sit on the last, straight part of the cable.
+    climb.at = spots.map((p) => len - (spots[spots.length - 1][0] - p[0]));
     ride(climb.at[climb.i], true);
   }
   jobRows.forEach((row) => {
@@ -2294,11 +2350,11 @@
   });
   drawRules();
 
-  /* ---------- Education: every study is a cable, as long as it took ---------- */
+  /* ---------- Education: one journey on one cable, newest first. A study at the same time is a side branch ---------- */
   const lanes = $('#lanes');
   const laneSvg = lanes.querySelector('.run');
   const nowAt = (() => { const d = new Date(); return d.getFullYear() + (d.getMonth() + d.getDate() / 31) / 12; })();
-  const study = all('.lane', lanes).map((n) => ({ n, b: n.querySelector('button'), pane: n.querySelector('.deep'), from: Number(n.dataset.from), to: n.dataset.to === 'now' ? nowAt : Number(n.dataset.to) }));
+  const study = all('.lane', lanes).map((n) => ({ n, side: n.classList.contains('side'), b: n.querySelector('button'), pane: n.querySelector('.deep'), from: Number(n.dataset.from), to: n.dataset.to === 'now' ? nowAt : Number(n.dataset.to) }));
   const FIRST = Math.floor(Math.min(...study.map((s) => s.from)));
   const LAST = Math.ceil(nowAt);
   const ticks = [];
@@ -2311,6 +2367,7 @@
   lanes.classList.add('live');
   const laneBox = ropeBox(laneSvg);
   study.forEach((s) => { s.rope = rope(laneBox, 2); });
+  study.forEach((s) => { s.plug = svg('rect', { class: 'plug' }); laneSvg.append(s.plug); });
   let picked3 = study[0];
   const setPath = (w, d, hair) => { [w.case, w.core, w.flow].forEach((n) => n.setAttribute('d', d)); w.hairs.forEach((n, i) => n.setAttribute('d', hair ? hair(i) : d)); };
   const ends = (w, a, b) => [[w.from, a], [w.to, b]].forEach(([n, q]) => { n.setAttribute('cx', q[0]); n.setAttribute('cy', q[1]); });
@@ -2319,6 +2376,8 @@
     if (!lanes.offsetWidth) return;
     const small = slim();
     const L = lanes.getBoundingClientRect();
+    // On a wide screen the branch hangs on the main cable, so it needs no line of its own from the portrait.
+    study.forEach((s) => { if (s.side && !small) delete s.b.dataset.plug; else s.b.dataset.plug = 'left'; });
     if (small) {
       // Every study is a card with the same time scale, so cards can be compared from top to bottom.
       const C = seat(study[0].b, lanes);
@@ -2337,22 +2396,33 @@
     }
     const W = L.width - 8;
     const at = (t) => (nowAt + 0.06 - t) / (nowAt + 0.06 - FIRST - 0.55) * W;
-    const head = 34;
     ticks.forEach((t) => { t.n.style.transform = `translate(${at(Math.max(FIRST + 0.74, Math.min(nowAt - 0.45, t.y + 0.5)))}px,0) translateX(-50%)`; });
+    const main = study.filter((s) => !s.side);
     study.forEach((s) => {
-      const x1 = at(s.to), x2 = at(s.from);
-      s.b.style.setProperty('--x', x1 + 'px');
-      s.n.classList.toggle('end', x1 > W * 0.66);
-      const B = seat(s.b, lanes);
-      const y = B.y + B.h - 19 * u;
+      const next = s.side ? null : main[main.indexOf(s) + 1];
+      s.b.style.setProperty('--x', at(s.to) + 'px');
+      s.b.style.setProperty('--w', (next ? at(next.to) : W + 8) - at(s.to) - 34 * u + 'px');
+    });
+    study.forEach((s) => {
+      const x1 = at(s.to), x2 = at(s.from), B = seat(s.b, lanes);
+      const y = s.side ? B.y + 19 * u : B.y + B.h - 19 * u;
       s.at = [x1, y];
+      Object.entries({ x: x1 - 10 * u, y: y - 9 * u, width: 20 * u, height: 18 * u, rx: 3 * u }).forEach(([k, v]) => s.plug.setAttribute(k, v));
+      if (s.side) {
+        // It starts where the other study starts, and ends on its own.
+        const top = main[0].at[1], k = Math.min(60 * u, (x2 - x1) * 0.6);
+        const d = `M${x1} ${y}H${x2 - k}C${x2 - k * 0.4} ${y} ${x2 - k * 0.6} ${top} ${x2} ${top}`;
+        setPath(s.rope, d, (h) => `M${x1} ${y}C${x1 + 20 * u} ${y + [10, -8][h]} ${x2 - k * 0.5} ${y + [8, -10][h]} ${x2} ${top}`);
+        ends(s.rope, [x1, y], [x2, top]);
+        return;
+      }
       setPath(s.rope, `M${x1} ${y}H${x2}`, (h) => `M${x1} ${y}C${x1 + (x2 - x1) * 0.3} ${y + [13, -12][h]} ${x1 + (x2 - x1) * 0.7} ${y + [-12, 13][h]} ${x2} ${y}`);
       ends(s.rope, [x1, y], [x2, y]);
     });
     bits.forEach((q) => { q.b.tabIndex = 0; q.b.removeAttribute('aria-hidden'); });
     bits.forEach((q) => { q.b.style.transform = `translate(${at(q.at) - 14 * u}px,${built.at[1] - 14 * u}px)`; });
-    lanes.style.setProperty('--head', head + 'px');
   }
+  const feedOf = (s) => study.filter((x) => x.b.dataset.plug).indexOf(s.b.dataset.plug ? s : study[study.indexOf(s) - 1]);
   const lightLane = () => study.forEach((s) => { const on = s.b.getAttribute('aria-expanded') === 'true'; const w = s.rope; [w.case, w.core, ...w.hairs, w.from, w.to].forEach((n) => n.classList.toggle('lit', on)); });
   function openStudy(s, keep) {
     const was = picked3;
@@ -2365,7 +2435,7 @@
       if (calmNow()) hold3();
       picked3 = s;
       lightLane();
-      if (open) signal([all('#education .spine .flow')[study.indexOf(s)], s.rope.flow].filter(Boolean), 120);
+      if (open) signal([all('#education .spine .flow')[feedOf(s)], s.rope.flow].filter(Boolean), 120);
       return;
     }
     if (s === was && s.b.getAttribute('aria-expanded') === 'true') return;
@@ -2375,15 +2445,15 @@
     laySpine($('#education'));
     if (calmNow() || busy) return;
     enter([...s.pane.children], 'translateX(' + (s.at[0] > (was.at || [0])[0] ? 26 : -26) + 'px)', 0);
-    const line = all('#education .spine .flow')[study.indexOf(s)];
+    const line = all('#education .spine .flow')[feedOf(s)];
     signal([line, s.rope.flow].filter(Boolean), 0);
   }
   study.forEach((s) => s.b.addEventListener('click', () => openStudy(s)));
   relay.education = drawLanes;
   extra.education = (put, cores) => {
-    study.forEach((s, i) => {
-      const start = cores[i] ? cores[i].getTotalLength() : 0;
-      put([s.rope.case, s.rope.core, ...s.rope.hairs], start, (p) => [[s.rope.from, start], [s.rope.to, start + p.getTotalLength()]]);
+    study.forEach((s) => {
+      const c = cores[feedOf(s)], start = c ? c.getTotalLength() : 0;
+      put([s.rope.case, s.rope.core, ...s.rope.hairs], start, (p) => [[s.rope.from, start], [s.plug, start], [s.rope.to, start + p.getTotalLength()]]);
     });
   };
   // The layout decides first what is open: the newest study on a wide screen, nothing on a small one.
@@ -2533,7 +2603,7 @@
     'show projects': ['Project list', () => projects.forEach((p) => say(String(p.year).padEnd(14) + p.title + ' (' + p.sector + ')'))],
     'show experience': ['Job history', () => jobRows.forEach((b) => { const t = [...b.children].map((x) => x.textContent); say(t[1] + '\n  ' + t[2] + ', ' + t[3]); })],
     'show interfaces': ['Sections of this site', () => names.forEach((n, i) => say(('port' + (i + 1)).padEnd(8) + n.padEnd(15) + 'up'))],
-    'show education': ['Degrees', () => all('#education .sch').forEach((s) => say(s.querySelector('.yr').textContent.padEnd(17) + s.querySelector('.t').textContent + '\n' + ' '.repeat(17) + s.querySelector('.deg').textContent))],
+    'show education': ['Schools and degrees', () => study.forEach((s) => { const t = (q) => s.n.querySelector(q).textContent; say(t('.t') + '\n  ' + t('.deg') + ', ' + t('.gp')); })],
     'show tools': ['Tools by task', () => stages.forEach((s) => say(s.querySelector('h3').textContent + '\n  ' + all('li', s).map((b) => b.textContent).join(', ')))],
     'show vendors': ['Vendors by technology', () => vendors.forEach((v) => say(v[0].padEnd(14) + v[2]))],
     'show certificates': ['Certificates', () => certs.forEach((c) => say(String(c.date).slice(0, 4) + '  ' + c.issuer.padEnd(17) + c.code.padEnd(7) + c.title))],
