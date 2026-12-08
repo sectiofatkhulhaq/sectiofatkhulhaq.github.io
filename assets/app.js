@@ -193,12 +193,10 @@
     : { good: ['#0b8f8a', '#c98a00', '#3f68f0'], bad: '#d4278f', ring: '#0b8f8a', line: '#c3d9de' });
   const JACKETS = [[.42, .95, .93], [.42, .95, .93], [.62, .9, 1], [.35, .75, .95], [1, .85, .12], [.29, .49, 1], [.12, .71, .37], [1, .51, .21], [.94, .27, .62], [.75, .52, .99]];
 
-  // One space for the whole site. "shape" 0 is the bundle around the portrait, 1 is the inside of a fibre tunnel.
+  // One space for the whole site. "shape" 0 is the bundle around the portrait on the front page.
+  // "shape" 1 is a formation: the same fibres, arranged differently on every page.
   const SPACE = `
-    uniform vec2 size; uniform vec2 mid; uniform vec2 rot; uniform float time; uniform float travel; uniform float tube;
-    vec2 bend(float z) {
-      return (vec2(sin((z + travel) * 0.00055), cos((z + travel) * 0.00043)) - vec2(sin(travel * 0.00055), cos(travel * 0.00043))) * 0.62 * tube;
-    }
+    uniform vec2 size; uniform vec2 mid; uniform vec2 rot; uniform float time;
     vec3 look(vec3 p) {
       float s = sin(rot.x), q = cos(rot.x);
       p = vec3(p.x*q + p.z*s, p.y, p.z*q - p.x*s);
@@ -216,9 +214,56 @@
     vec4 lit(vec3 col, float a) { if (dark < 0.5) { col *= 0.6; a = min(a * 0.9, 1.0); } return vec4(col * a, a * (1.0 - dark)); }`;
   const VERT = `
     attribute vec2 a; attribute vec3 p0; attribute vec3 p1; attribute vec3 p2; attribute vec3 p3; attribute vec4 c;
-    uniform float wide; uniform float shape;
+    uniform float wide; uniform float shape; uniform vec3 form; uniform float drift; uniform vec4 spot;
     varying float t; varying float side; varying float near; varying vec4 tone;
     ${SPACE}
+    float soft(float x) { x = clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+    // A place on the page, 0 to 1 from the top left, and how near it is (1 is normal).
+    vec3 formation(float id, float k) {
+      float h = fract(c.a * 37.31), g = fract(c.a * 91.73), n = fract(c.a * 53.97);
+      float q = clamp(k, 0.0, 1.0), up = size.y > size.x ? 1.0 : 0.0, f = 0.45 + 0.75 * n;
+      if (id < 1.5) { // Projects: orderly runs with a few clean steps
+        float lane = (floor(h * 34.0) + 0.5) / 34.0, at = 0.12 + 0.7 * g, by = (g > 0.5 ? 1.0 : -1.0) * 0.0295;
+        return vec3(-0.08 + 1.16 * k, lane + by * 2.0 * clamp((k - at) * mix(22.0, 12.0, up), 0.0, 1.0), f);
+      }
+      if (id < 2.5) { // Experience: a road to the horizon
+        float u = pow(1.0 - q, 2.4), x = h - 0.5;
+        vec2 far = vec2(0.64, 0.3);
+        if (g > 0.8) return vec3(far.x + x * 3.2 * u, far.y - u * (0.2 + 0.5 * n), 0.35 + 0.5 * u);
+        return vec3(far.x + x * (0.05 + 3.6 * u) + sin(u * 3.0) * 0.03, far.y + u * 0.95, 0.35 + 1.1 * u);
+      }
+      if (id < 3.5) { // Education: growing upwards, wider with every year
+        float x = (h - 0.5) * 2.0;
+        return vec3(0.62 + x * (0.02 + pow(q, 1.8) * (0.62 + 0.25 * n)) + 0.012 * sin(k * 7.0 + g * 30.0 + drift), 1.08 - q * (1.12 - abs(x) * 0.42 - 0.22 * g), f);
+      }
+      if (id < 4.5) { // Vendors: a weave of many crossings
+        float b = fract(h * 7.0 + g), s1 = soft(k * 1.5 - 0.1), s2 = soft(k * 1.8 - 0.8);
+        return vec3(-0.06 + 1.12 * k, mix(mix(h, b, s1), fract(b * 3.0 + 0.2), s2 * 0.7) * 1.1 - 0.05 + 0.008 * sin(drift + g * 20.0), f);
+      }
+      if (id < 5.5) { // Tools: a slow vortex
+        float w = 0.16 + 1.15 * pow(h, 0.8), a = g * 6.2832 + k * (1.5 - 0.6 * h) + drift * 0.22 / (0.4 + w);
+        vec2 e = vec2(cos(a), sin(a)) * w * max(size.x, size.y) * 0.5;
+        return vec3(vec2(mix(0.33, 0.55, up), mix(0.6, 0.43, up)) + e / size, f);
+      }
+      if (id < 6.5) { // Certificates: a quiet curtain
+        float fold = 0.02 * sin(h * 50.0);
+        return vec3(h * 1.06 - 0.03 + fold + (0.006 + 0.016 * q) * sin(k * 4.2 + h * 26.0 + drift * 0.8), -0.06 + 1.14 * k, f);
+      }
+      if (id < 7.5) { // Contact: two streams that meet
+        float y = h * 1.2 - 0.1, e = soft(q), left = step(0.5, g), x = mix(1.04 - 0.46 * k, -0.04 + 0.62 * k, left);
+        return vec3(x, mix(y, 0.58 + (h - 0.5) * 0.06, e) + 0.01 * sin(k * 6.0 + n * 20.0 + drift), f + 0.2 * e);
+      }
+      // Lab: a digital floor that ripples
+      float v = (floor(h * 26.0) + 0.5) / 26.0;
+      vec2 m = g > 0.5 ? vec2(k * 1.2 - 0.1, v) : vec2(v, k * 1.1 - 0.05);
+      float wave = sin(m.x * 7.0 + drift) * cos(m.y * 6.0 - drift * 0.7);
+      return vec3(m.x + (m.x - 0.5) * m.y * 0.5 + wave * 0.006, m.y + wave * 0.022, 0.5 + 0.45 * m.y);
+    }
+    vec3 placed(float id, float k) {
+      vec3 s = formation(id, k);
+      float f = clamp(s.z, 0.25, 1.7);
+      return vec3((s.xy * size - mid) / f, ${DEPTH}.0 / f - ${DEPTH}.0);
+    }
     vec3 curve(float k) {
       float j = 1.0 - k;
       vec3 p = j*j*j*p0 + 3.0*j*j*k*p1 + 3.0*j*k*k*p2 + k*k*k*p3;
@@ -226,10 +271,9 @@
       p.y += sin(time * 0.5 + c.a * 40.0 + k * 3.0) * 11.0 * loose;
       p.z += cos(time * 0.4 + c.a * 70.0 + k * 2.0) * 22.0 * loose;
       if (shape <= 0.0) return p;
-      float z = 7400.0 * pow(clamp(j, 0.0, 1.0), 2.3) - 860.0;
-      float th = fract(c.a * 91.7) * 6.2832 + z * 0.00011;
-      float r = tube * (1.12 + 1.5 * fract(c.a * 37.3)) * (1.0 + 0.1 * sin((z + travel) * 0.0021 + c.a * 60.0));
-      vec3 q = vec3(vec2(cos(th), sin(th)) * r + bend(z), z);
+      // Between two pages every fibre leaves and arrives at its own moment.
+      float m = soft(form.z * 1.4 - fract(c.a * 17.7) * 0.4);
+      vec3 q = m <= 0.0 ? placed(form.x, k) : m >= 1.0 ? placed(form.y, k) : mix(placed(form.x, k), placed(form.y, k), m);
       return mix(p, q, shape);
     }
     void main() {
@@ -242,7 +286,7 @@
   const FRAG = `
     ${VEIL}
     varying float t; varying float side; varying float near; varying vec4 tone;
-    uniform float flow; uniform float grow; uniform float power; uniform float warp; uniform vec4 tint; uniform float shape;
+    uniform float flow; uniform float grow; uniform float power; uniform float warp; uniform vec4 tint; uniform float shape; uniform vec4 spot;
     void main() {
       float d = abs(side);
       float core = smoothstep(0.34, 0.05, d);
@@ -250,8 +294,11 @@
       float run = fract(t * 0.9 - flow * (0.05 + tone.a * 0.07) + tone.a * 17.0);
       float pulse = pow(run, mix(14.0, 2.2, warp)) * smoothstep(1.0, 0.985, run);
       float shown = smoothstep(0.0, 0.08, grow * 1.1 - t);
-      float depth = clamp(near * near * 0.8, mix(0.12, 0.05, shape), 1.25);
-      float a = (core * (0.17 + 0.07 * t) + glow * 0.05 + (core * 0.62 + glow * 0.34) * pulse) * depth * shown * smoothstep(0.0, 0.05, t) * (1.0 - shape * smoothstep(0.93, 1.0, t)) * power * clear();
+      float depth = clamp(near * near * 0.8, 0.12, 1.25);
+      // Inside a page the light is lowest behind the words.
+      vec2 w = vec2(gl_FragCoord.x, pix.y - gl_FragCoord.y) / pix;
+      float calm = mix(1.0, mix(spot.w, 1.0, smoothstep(0.35, 1.0, length((w - spot.xy) / vec2(spot.z, 0.62)))), shape * (1.0 - warp));
+      float a = calm * (core * (0.17 + 0.07 * t) + glow * 0.05 + (core * 0.62 + glow * 0.34) * pulse) * depth * shown * smoothstep(0.0, 0.05, t) * (1.0 - shape * smoothstep(0.93, 1.0, t)) * power * clear();
       vec3 col = mix(mix(tone.rgb, tint.rgb, tint.a), vec3(1.0), dark * pulse * core * 0.7);
       gl_FragColor = lit(col, a);
     }`;
@@ -305,8 +352,11 @@
   }
   // Where the camera is: in front of the portrait, or inside the fibre that starts at the small portrait in the bar.
   const LIGHT = { projects: [1, .85, .12], experience: [.29, .49, 1], education: [.12, .71, .37], vendors: [1, .51, .21], tools: [.61, .89, .18], certificates: [.94, .27, .62], contact: [.75, .52, .99], lab: [.21, .82, .88] };
+  const FORM = { projects: 1, experience: 2, education: 3, vendors: 4, tools: 5, certificates: 6, contact: 7, lab: 8 };
+  // Straight lines run along the words, so those formations are dimmer.
+  const CALM = { 1: 0.5, 6: 0.8, 8: 0.85 };
   const FLIGHT = 900;
-  const cam = { nav: 0, flow: 4, warp: 0, push: 0, dir: 1, side: 0, rest: 0, y: 0, lead: null, tint: [.21, .8, .78], w: 1, h: 1 };
+  const cam = { nav: 0, flow: 4, warp: 0, push: 0, dir: 1, side: 0, rest: 0, y: 0, lead: null, from: 8, to: 8, turn: 1, tint: [.21, .8, .78], w: 1, h: 1 };
   const mix = (a, b, k) => a + (b - a) * k;
   const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2);
   function aim() {
@@ -319,7 +369,7 @@
     s.size = wide ? Math.min(cam.w * 0.215, cam.h * 0.37) / 0.588 : Math.min(cam.w * 0.4, cam.h * 0.25) / 0.588;
     s.hush = mix(0.14, 1, go);
     s.veil = wide ? [1, 0, 0.4, 0.62] : [0, 1, (N.top + N.cy - N.r * 1.5 - y) / cam.h, (N.top + N.cy - N.r * 0.8 - y) / cam.h];
-    s.power = mix(1, wide ? 0.22 : 0.16, go) + cam.warp * 0.7;
+    s.power = mix(1, (wide ? 0.34 : 0.26) * mix(CALM[cam.from] || 1, CALM[cam.to] || 1, cam.turn), go) + cam.warp * 0.55;
     return s;
   }
   function glPaint() {
@@ -330,14 +380,11 @@
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ONE, dark ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
-    const travel = cam.flow * 420;
     const common = (u) => {
       gl.uniform2f(u.size, cam.w, cam.h);
       gl.uniform2f(u.mid, s.mid[0], s.mid[1]);
       gl.uniform2f(u.rot, N.rx * (1 - s.go) + cam.side * cam.warp, N.ry * (1 - s.go));
       gl.uniform1f(u.time, N.time);
-      gl.uniform1f(u.travel, travel);
-      gl.uniform1f(u.tube, s.size);
       gl.uniform4f(u.veil, ...s.veil);
       gl.uniform1f(u.hush, s.hush);
       gl.uniform2f(u.pix, glc.width, glc.height);
@@ -349,6 +396,9 @@
     common(u);
     gl.uniform1f(u.wide, 6.5);
     gl.uniform1f(u.shape, s.go);
+    gl.uniform3f(u.form, cam.from, cam.to, cam.turn);
+    gl.uniform1f(u.drift, cam.flow * 0.5);
+    gl.uniform4f(u.spot, cam.w > 900 ? 0.42 : 0.55, 0.5, cam.w > 900 ? 0.7 : 0.95, 0.42);
     gl.uniform1f(u.flow, cam.flow);
     gl.uniform1f(u.grow, N.grow);
     gl.uniform1f(u.power, s.power);
@@ -400,9 +450,18 @@
     const w = Math.round(cam.w * sharp), h = Math.round(cam.h * sharp);
     if (glc.width !== w || glc.height !== h) { glc.width = w; glc.height = h; }
   }
+  // Someone can open a page directly. The front page has no size then, so the fibres are made from the screen.
+  function seedNet() {
+    if (!GL.ok || GL.n) return;
+    sizeWorld();
+    const narrow = innerWidth <= 900, roll = dice(20261);
+    Object.assign(N, { w: cam.w, h: cam.h, cx: cam.w * 0.7, cy: cam.h * 0.45, r: 200, top: 0 });
+    glFill(Array.from({ length: narrow ? 100 : 190 }, () => fibre(roll, narrow)));
+    N.grow = 1;
+  }
   function buildNet() {
     const H = home.getBoundingClientRect();
-    if (!H.width || home.classList.contains('under')) return;
+    if (!H.width || home.classList.contains('under')) { seedNet(); sizeWorld(); if (shown) paint(); return; }
     const P = $('.who').getBoundingClientRect();
     const floor = $('.panel').getBoundingClientRect().top - H.top;
     const narrow = innerWidth <= 900;
@@ -552,6 +611,7 @@
     N.grow = Math.min(1, N.grow + dt / 1.5);
     const to = shown ? 1 : 0;
     cam.nav = cam.lead !== null ? cam.lead : to > cam.nav ? Math.min(to, cam.nav + dt * 1000 / FLIGHT) : Math.max(to, cam.nav - dt * 1000 / FLIGHT);
+    cam.turn = Math.min(1, cam.turn + dt / 1.15);
     cam.push *= Math.exp(-dt * 3.6);
     cam.warp += (cam.push - cam.warp) * Math.min(1, dt * 8);
     // Inside a section the light coasts to a stop, so nothing moves while people read.
@@ -561,7 +621,7 @@
       const c = LIGHT[shown] || LIGHT.lab;
       cam.tint = cam.tint.map((v, i) => v + (c[i] - v) * Math.min(1, dt * 7));
       glPaint();
-      if (cam.rest > 0 || cam.nav < 1) loop = requestAnimationFrame(tick);
+      if (cam.rest > 0 || cam.nav < 1 || cam.turn < 1) loop = requestAnimationFrame(tick);
       return;
     }
     // The space turns a little towards the cursor, or drifts by itself on touch screens.
@@ -605,10 +665,19 @@
   addEventListener('scroll', () => { if (!moving && !shown) paint(); }, { passive: true });
   addEventListener('resize', () => { sizeWorld(); if (!loop) paint(); });
   // Enter or leave a section: a burst of speed through the fibre.
+  let first1 = !!location.hash.slice(1);
   function fly(dir, side) {
     cam.dir = dir; cam.side = side || 0; cam.rest = 1;
-    if (moving && !still.matches) { cam.push = 0.9; wake(); return; }
+    const f = FORM[shown];
+    if (f) seedNet();
+    // From the front page the fibres go straight to their formation. Between pages they flow from one to the next.
+    if (f && cam.nav < 0.05) { cam.from = cam.to = f; cam.turn = 1; if (first1) cam.nav = 1; } else if (f && f !== cam.to) { cam.from = cam.turn > 0.5 ? cam.to : cam.from; cam.to = f; cam.turn = 0; }
+    const opened = first1;
+    first1 = false;
+    if (opened && shown) cam.tint = [...LIGHT[shown]];
+    if (moving && !still.matches) { cam.push = opened ? 0 : 0.9; wake(); return; }
     cam.nav = shown ? 1 : 0;
+    cam.from = cam.to; cam.turn = 1;
     if (shown) cam.tint = [...LIGHT[shown]];
     paint();
   }
@@ -774,7 +843,7 @@
     frame = requestAnimationFrame(go);
   }
   let late = false;
-  const contents = (v) => all(':scope > .top, :scope > .deck, :scope > .body > *:not(.plist):not(.loom):not(.cycle):not(.talk):not(.net6), .year > *:not(svg), :is(.loom, .cycle, .talk, .net6) > *:not(svg)', v).filter((n) => n.getClientRects().length);
+  const contents = (v) => all(':scope > .top, :scope > .deck, :scope > .body > *:not(.plist):not(.loom):not(.cycle):not(.talk):not(.net6):not(.desk):not(.lanes), .year > *:not(svg), .dlist > .more, #pview, :is(.loom, .cycle, .talk, .net6) > *:not(svg), .lanes > .tick, .lanes > .dot, .lane > *', v).filter((n) => n.getClientRects().length);
   const fade = (list, on, ms, wait) => list.map((n) => n.animate(on ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: wait || 0, easing: 'ease-out', fill: 'both' }));
   const enter = (list, from) => list.map((n, i) => n.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 50, easing: 'cubic-bezier(.15,.7,.2,1)', fill: 'backwards' }));
   const freeze = (n, cls, top) => { n.classList.add(cls); n.style.top = top + 'px'; };
@@ -844,7 +913,7 @@
     relay.arrive(next);
     laySpine(v);
     all('.year', v).forEach(wireYear);
-    if (calm) { spinTo(next); if (cam.w) fly(1); watchWall(); return; }
+    if (calm) { spinTo(next); if (cam.w) fly(1); watchWall(); relay.landed(next); return; }
 
     const set = cableSet(v);
     const [from, to] = [reach(oldSet, !!prev), reach(set, true)];
@@ -867,6 +936,7 @@
       if (next === 'experience' && innerWidth > 900) drop(true, true);
       if (next === 'certificates') settle();
       if (next === 'lab') pulse();
+      relay.landed(next);
       signal(all('.spine .flow', v).slice(0, 1), 60);
     });
   }
@@ -924,7 +994,9 @@
   /* ---------- Projects: search, filter, open ---------- */
   const projects = Array.isArray(window.PROJECTS) ? window.PROJECTS : [];
   const lastYear = (p) => (String(p.year).match(/\d{4}/g) || ['']).pop();
-  const PAGE = 8;
+  const PAGE = 10;
+  const sideBySide = () => innerWidth > 900;
+  let sel = null; // the project shown beside the list
   const want = { sector: '', solution: '', q: '', all: false };
   const openRows = new Set();
   const tallyBy = (get) => {
@@ -962,6 +1034,8 @@
     const more = $('#more');
     more.hidden = show.length === hit.length;
     more.textContent = 'Show all ' + hit.length + ' projects';
+    $('#pview').hidden = !sideBySide() || !show.length;
+    if (sideBySide() && show.length) showProject(show.includes(sel) ? sel : show[0], true);
     laySpine($('#projects'));
   }
   // One cable per project, from the year box to its port. Open projects light up.
@@ -1026,6 +1100,7 @@
     const d = run([[x, -8], [x, end.top - V.top + 4]], 0);
     spine.replaceChildren(svg('g', { class: 'wire on' }, svg('path', { class: 'case', d }), svg('path', { class: 'core', d }), svg('path', { class: 'flow', d }),
       svg('rect', { class: 'collar', x: x - 13, y: edge - 9, width: 26, height: 12, rx: 3 })));
+    if (relay[v.id]) relay[v.id]();
   }
   const grow = (paths, duration, delay) => paths.forEach((n) => {
     const len = n.getTotalLength();
@@ -1107,30 +1182,128 @@
     list.style.setProperty('--n', p.steps.length);
     list.append(...p.steps.map(([t, d], i) => el('li', {}, el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': id + '-' + i, textContent: t, on: () => pick(i) }), el('p', { id: id + '-' + i, textContent: d }))));
     pick(0);
-    return el('div', { cls: 'pmore story', id, hidden: !openRows.has(p) }, el('p', { cls: 'lead', textContent: p.about }), list,
+    return el('div', { cls: 'pmore story', id }, el('p', { cls: 'lead', textContent: p.about }), list,
       el('div', { cls: 'res' }, part('Result', el('p', { textContent: p.result }))),
       part('Solution', el('p', { textContent: p.solution.join(', ') })),
       ...(p.tech ? [part('Technology', el('p', { textContent: p.tech }))] : []),
       ...(String(p.year).length > 4 ? [part('Period', el('p', { textContent: p.year }))] : []));
   }
-  function projectRow(p) {
-    const id = 'prj-' + projects.indexOf(p);
+  // Everything there is to say about one project, with the ways to what it is connected to.
+  function projectFacts(p, id) {
     const part = (h, ...body) => el('div', {}, el('h4', { role: 'heading', 'aria-level': '3', textContent: h }), ...body);
     const facts = [part('About', el('p', { textContent: p.about })),
       part('My work', el('ul', { cls: 'dash' }, ...p.work.map((w) => el('li', { textContent: w })))),
       part('Solution', el('p', { textContent: p.solution.join(', ') }),
         ...(p.tech ? [el('h4', { role: 'heading', 'aria-level': '3', textContent: 'Technology' }), el('p', { textContent: p.tech })] : []),
         ...(String(p.year).length > 4 ? [el('h4', { role: 'heading', 'aria-level': '3', textContent: 'Period' }), el('p', { textContent: p.year })] : []))];
-    const pane = p.steps ? story(p, id, part) : el('div', { cls: 'pmore', id, hidden: !openRows.has(p) }, ...facts);
-    const row = el('button', { type: 'button', cls: 'prow', 'aria-expanded': String(openRows.has(p)), 'aria-controls': id, on: () => {
+    const pane = p.steps ? story(p, id, part) : el('div', { cls: 'pmore', id }, ...facts);
+    const names = spots.filter((v) => names1(p, v.name)).map((v) => v.name);
+    const job = steps.find((x) => x.row.getAttribute('aria-controls') === p.job);
+    if (names.length || job) pane.append(el('div', { cls: 'ways2' }, ...(job ? [part('Worked at', el('button', { type: 'button', 'data-job': p.job, textContent: job.firm }))] : []), ...(names.length ? [part('Vendors', ...names.map((n) => el('button', { type: 'button', 'data-ven': n, textContent: n })))] : [])));
+    return pane;
+  }
+  function projectRow(p) {
+    const id = 'prj-' + projects.indexOf(p);
+    const side = sideBySide();
+    const pane = side ? null : projectFacts(p, id);
+    if (pane) pane.hidden = !openRows.has(p);
+    const row = el('button', { type: 'button', cls: 'prow', 'data-p': projects.indexOf(p), 'aria-expanded': String(side ? p === sel : openRows.has(p)), 'aria-controls': side ? 'pview' : id, on: () => {
+      if (side) { showProject(p); return; }
       const open = !openRows.has(p);
       openRows.clear();
       if (open) openRows.add(p);
       toggleRow(row, open);
     } }, el('i', { cls: 'jack' }), el('b', {}, el('span', { cls: 'pt', textContent: p.title }), ...(p.steps ? [' ', el('em', { textContent: 'Case study' })] : [])), el('span', { textContent: p.sector }), el('span', { textContent: p.type }),
     svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: 'M5 9l7 7 7-7' })));
-    return el('li', {}, row, pane);
+    return el('li', {}, row, ...(pane ? [pane] : []));
   }
+  // Wide screens: the list stays still, and one cable moves from the old project to the new one.
+  const desk = $('#desk');
+  let tie = null;
+  function drawTie() {
+    const row = $('#plist .prow[aria-expanded=true]');
+    if (!tie || !desk.offsetWidth) return;
+    tie.g.style.display = row && sideBySide() ? '' : 'none';
+    if (!row || !sideBySide()) return;
+    const D = desk.getBoundingClientRect(), V = $('#pview').getBoundingClientRect(), R = row.getBoundingClientRect();
+    const a = [R.right - D.left, tie.y.x], b = [V.left - D.left, V.top - D.top + Math.min(52, V.height / 2)], m = b[0] - a[0];
+    const sag = Math.max(-70, Math.min(70, tie.y.v * 0.06));
+    const d = (o) => `M${a}C${a[0] + m * 0.62} ${a[1] - sag + o} ${b[0] - m * 0.62} ${b[1] + sag - o} ${b}`;
+    [tie.case, tie.core, tie.flow].forEach((n) => n.setAttribute('d', d(0)));
+    tie.hairs.forEach((n, i) => n.setAttribute('d', d([22, -18, 34][i])));
+    [[tie.from, a], [tie.to, b]].forEach(([n, q]) => { n.setAttribute('cx', q[0]); n.setAttribute('cy', q[1]); });
+  }
+  function aimTie() {
+    if (!tie) {
+      const box = desk.querySelector('.tie');
+      const g = svg('g');
+      box.append(g);
+      const move = springs(drawTie);
+      tie = { ...rope(ropeBox(g), 3), g, move, y: move.add(0, 170, 21) };
+    }
+    const row = $('#plist .prow[aria-expanded=true]');
+    if (row) tie.y.to = row.getBoundingClientRect().top + row.offsetHeight / 2 - desk.getBoundingClientRect().top;
+    // A detail taller than the screen sticks with its end in view, not its start.
+    const v = $('#pview');
+    v.style.top = Math.min(84, innerHeight - v.offsetHeight - 18) + 'px';
+  }
+  function showProject(p, quick) {
+    if (p === sel && !quick) return;
+    const before = projects.indexOf(sel);
+    sel = p;
+    all('#plist .prow').forEach((b) => b.setAttribute('aria-expanded', String(projects[b.dataset.p] === p)));
+    const v = $('#pview');
+    const facts = projectFacts(p, 'pnow');
+    v.replaceChildren(el('h3', { role: 'heading', 'aria-level': '2', textContent: p.title }), el('p', { cls: 'pmeta' }, ...[p.sector, p.type, String(p.year)].map((t) => el('span', { textContent: t }))), facts);
+    all('.year', $('#projects')).forEach(wireYear);
+    if (!desk.offsetWidth) return;
+    aimTie();
+    if (quick || calmNow() || busy) { tie.move.rest(); return; }
+    tie.move.go();
+    const up = projects.indexOf(p) < before ? -1 : 1;
+    [...v.children].slice(0, 2).concat([...facts.children]).forEach((n, i) => n.animate([{ opacity: 0, transform: `translateY(${14 * up}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 120 + i * 45, easing: 'cubic-bezier(.15,.7,.2,1)', fill: 'backwards' }));
+    signal(all('#plist .flow'), 0);
+    clearTimeout(showProject.t);
+    showProject.t = setTimeout(() => signal([tie.flow], 0), 420);
+  }
+  addEventListener('scroll', () => { if (shown === 'projects' && sideBySide() && tie && !busy) drawTie(); }, { passive: true });
+  relay.projects = () => { if (sideBySide()) { aimTie(); tie.move.lay(aimTie); } else if (tie) drawTie(); };
+  extra.projects = (put) => {
+    if (!tie || !sideBySide() || !tie.core.getAttribute('d')) return;
+    const row = $('#plist .prow[aria-expanded=true]');
+    if (!row) return;
+    const at = row.getBoundingClientRect().top + row.offsetWidth;
+    put([tie.case, tie.core, ...tie.hairs], at, (q) => [[tie.from, at], [tie.to, at + q.getTotalLength()]]);
+  };
+  let wasSide = sideBySide();
+  addEventListener('resize', () => { if (sideBySide() !== wasSide) { wasSide = sideBySide(); openRows.clear(); listProjects(); } });
+  // Ways between pages: a vendor, a job or a project named in a text leads there.
+  let later = null;
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ven], [data-job], [data-prj]');
+    if (!b) return;
+    if (b.dataset.ven) { later = { page: 'vendors', name: b.dataset.ven }; location.hash = 'vendors'; }
+    if (b.dataset.job) {
+      const i = steps.findIndex((x) => x.row.getAttribute('aria-controls') === b.dataset.job);
+      pickJob(i, true);
+      jobRows.forEach((row, n) => { stopFold(row.nextElementSibling); row.setAttribute('aria-expanded', String(n === i)); row.nextElementSibling.hidden = n !== i; });
+      later = { page: 'experience', row: jobRows[i] };
+      location.hash = 'experience';
+    }
+    if (b.dataset.prj) {
+      const p = projects[b.dataset.prj];
+      findProjects('');
+      sel = p; openRows.add(p);
+      listProjects();
+      later = { page: 'projects', row: $('#plist [data-p="' + b.dataset.prj + '"]') };
+      location.hash = 'projects';
+    }
+  });
+  // On arrival, a row further down is brought into view.
+  relay.landed = (id) => {
+    if (later && later.page === id && later.row) { const q = later.row.getBoundingClientRect(); if (q.bottom > innerHeight - 60 || q.top < 70) later.row.scrollIntoView({ block: innerWidth > 900 ? 'center' : 'start', behavior: calmNow() ? 'auto' : 'smooth' }); }
+    later = null;
+  };
   chips('#f-sector', 'sector', 'Sector', tallyBy((p) => p.sector));
   chips('#f-solution', 'solution', 'Solution', tallyBy((p) => p.solution));
   $('#q').addEventListener('input', (e) => { want.q = e.target.value; want.all = false; listProjects(); });
@@ -1143,7 +1316,6 @@
     e.currentTarget.setAttribute('aria-expanded', String(open));
     unfold($('#filters'), open);
   });
-  listProjects();
 
   /* ---------- Experience: one straight pipe through time ---------- */
   // Wide screens show the timeline. Small screens keep the list. Both read the same rows in index.html.
@@ -1158,7 +1330,31 @@
       el('em', { textContent: row.closest('.year').querySelector('h3').textContent }), el('b', { textContent: role }), el('span', { textContent: firm }), el('i', { cls: 'jack' }));
     return { b, row, role, firm, period };
   });
+  steps.forEach((s) => {
+    const list = projects.filter((p) => p.job === s.row.getAttribute('aria-controls'));
+    if (list.length) s.row.nextElementSibling.append(el('div', { cls: 'ways2' }, el('div', {}, el('h4', { role: 'heading', 'aria-level': '3', textContent: 'Projects' }), ...list.map((p) => el('button', { type: 'button', 'data-prj': projects.indexOf(p), textContent: p.title })))));
+  });
   stairs.append(...steps.map((s) => s.b));
+  // Small screens: the portrait slides down the cable to the job that is open.
+  const slide = springs(() => {
+    if (innerWidth > 900) return;
+    rider.style.transform = `translate(${slide.x.x - Math.min(slide.out || 0, Math.abs(slide.y.v) * 0.07)}px,${slide.y.x}px)`;
+  });
+  slide.x = slide.add(0, 300, 34); slide.y = slide.add(0, 130, 20);
+  slide.row = jobRows[0];
+  function aimSlide() {
+    const B = exp.querySelector('.body').getBoundingClientRect(), k = slide.row.querySelector('.jack').getBoundingClientRect();
+    slide.x.to = k.left + k.width / 2 - B.left; slide.y.to = k.top + k.height / 2 - B.top;
+    slide.out = k.left + k.width / 2 - B.left - parseFloat(getComputedStyle(exp.querySelector('.body')).paddingLeft) - 20;
+  }
+  relay.experience = () => {
+    if (innerWidth > 900 || !exp.offsetWidth) return;
+    const open = jobRows.find((x) => x.getAttribute('aria-expanded') === 'true');
+    const moved = open && open !== slide.row;
+    if (open) slide.row = open;
+    aimSlide();
+    if (moved || slide.on) { slide.go(); } else slide.rest();
+  };
   // The short pipe from the chosen port down to its details.
   function drop(show, animate) {
     const g = exp.querySelector('.drop');
@@ -1222,40 +1418,17 @@
   jobRows.forEach((row) => {
     row.setAttribute('aria-expanded', 'false');
     row.nextElementSibling.hidden = true;
-    row.addEventListener('click', () => toggleRow(row, row.getAttribute('aria-expanded') === 'false'));
+    row.addEventListener('click', () => {
+      slide.on = true;
+      clearTimeout(slide.t);
+      slide.t = setTimeout(() => { slide.on = false; relay.experience(); }, 900);
+      toggleRow(row, row.getAttribute('aria-expanded') === 'false');
+      relay.experience();
+    });
   });
   [stairs, $('#jobpane'), rider].forEach((n) => { n.hidden = false; });
   pickJob(0, true);
   all('.year', exp).forEach((y) => jobRO.observe(y));
-
-  /* ---------- Education: pick a box, see inside ---------- */
-  all('.nodes').forEach((set) => {
-    const heads = all('.node button', set);
-    const pane = (b) => document.getElementById(b.getAttribute('aria-controls'));
-    heads.forEach((b, i) => {
-      const start = !i && innerWidth > 900;
-      b.setAttribute('aria-expanded', String(start));
-      pane(b).hidden = !start;
-      b.addEventListener('click', () => {
-        const open = b.getAttribute('aria-expanded') === 'false';
-        const was = heads.find((x) => x !== b && x.getAttribute('aria-expanded') === 'true');
-        const keep = pin(b);
-        heads.forEach((x) => x.setAttribute('aria-expanded', String(x === b && open)));
-        set.classList.toggle('has', open);
-        if (was && innerWidth > 900) {
-          // Same place on the page: the old contents give way to the new ones.
-          heads.forEach((x) => { stopFold(pane(x)); pane(x).hidden = x !== b; });
-          laySpine(set.closest('.view'));
-          if (!calmNow()) enter([...pane(b).children], 'translateX(' + (heads.indexOf(was) < i ? 30 : -30) + 'px)', 0);
-        } else {
-          if (was) unfold(pane(was), false);
-          unfold(pane(b), open);
-        }
-        if (calmNow()) keep();
-        if (open) setTimeout(() => signal([all('.spine .flow', set.closest('.view'))[i]].filter(Boolean), 0), 400);
-      });
-    });
-  });
 
   /* ---------- Vendors: leading names for each technology ---------- */
   // One line per technology: the name, then the vendors separated by commas.
@@ -1528,10 +1701,11 @@
   /* From a vendor to the evidence: its certificates and projects. Only shown when there are any. */
   const trail = $('#trail');
   const termOf = (name) => ({ Fortinet: 'Forti' })[name] || name;
+  const names1 = (p, name) => new RegExp('\\b' + termOf(name).toLowerCase()).test(projectText(p).toLowerCase().split(/[^a-z0-9]+/).join(' '));
   const projectText = (p) => [p.title, p.tech, p.about, ...p.work, ...(p.steps || []).flat(), p.result || ''].join(' ');
   const provenBy = (name) => ({
     certs: certs.filter((c) => c.issuer === name).length,
-    jobs: projects.filter((p) => projectText(p).toLowerCase().split(/[^a-z0-9]+/).join(' ').match(new RegExp('\\b' + termOf(name).toLowerCase()))).length
+    jobs: projects.filter((p) => names1(p, name)).length
   });
   function showTrail(n) {
     trail.replaceChildren();
@@ -1764,7 +1938,13 @@
     laySpine($('#certificates'));
   }
   // The rows below the fold can only be known once the page is on screen.
-  relay.arrive = (id) => { if (id === 'certificates') { hold(false); } };
+  relay.arrive = (id) => {
+    if (id === 'vendors' && later && later.name) {
+      const n = spots.findIndex((v) => v.name === later.name);
+      if (slim() && !every) seeAll(true, true);
+      if (slim()) chooseVendor(n, true); else if (maker !== n) chooseVendor(n);
+      return;
+    } if (id === 'certificates') { hold(false); } };
   const issuers = [...new Set(certs.map((c) => c.issuer))];
   function pickIssuer(v) {
     all('button', $('#c-from')).forEach((b, i) => b.setAttribute('aria-pressed', String((['', ...issuers][i]) === v)));
@@ -1909,6 +2089,7 @@
     if (slim() !== wasSlim) { wasSlim = slim(); trail.replaceChildren(); $('#vendors .top').append(trail); if (every) seeAll(false, true); else chooseTech(tech, true); }
   });
   pageRO.observe(loom);
+  listProjects();
   // One line of evidence on the front page, counted from the lists.
   const proof = $('#proof');
   [[projects.length, 'projects', 'projects'], [new Set(projects.map((p) => p.sector)).size, 'sectors', 'projects'], [certs.length, 'certificates', 'certificates'], [spots.length, 'vendors', 'vendors']]
@@ -2095,6 +2276,123 @@
     drawRules();
   });
   drawRules();
+
+  /* ---------- Education: every study is a cable, as long as it took ---------- */
+  const lanes = $('#lanes');
+  const laneSvg = lanes.querySelector('.run');
+  const nowAt = (() => { const d = new Date(); return d.getFullYear() + (d.getMonth() + d.getDate() / 31) / 12; })();
+  const study = all('.lane', lanes).map((n) => ({ n, b: n.querySelector('button'), pane: n.querySelector('.deep'), from: Number(n.dataset.from), to: n.dataset.to === 'now' ? nowAt : Number(n.dataset.to) }));
+  const FIRST = Math.floor(Math.min(...study.map((s) => s.from)));
+  const LAST = Math.ceil(nowAt);
+  const ticks = [];
+  for (let y = LAST - 1; y >= FIRST; y--) ticks.push({ y, n: el('span', { cls: 'tick', 'aria-hidden': 'true', textContent: y }) });
+  lanes.prepend(...ticks.map((t) => t.n));
+  const built = study.find((s) => s.n.querySelector('[data-at]'));
+  const bits = all('[data-at]', built.n).map((li, i) => ({ li, at: Number(li.dataset.at), b: el('button', { type: 'button', cls: 'dot', 'aria-label': li.querySelector('b').textContent, on: () => { if (picked3 !== built) openStudy(built, true); mark3(i); } }) }));
+  const mark3 = (i) => bits.forEach((q, n) => { q.li.classList.toggle('on', n === i); q.b.classList.toggle('on', n === i); });
+  lanes.append(...bits.map((q) => q.b));
+  lanes.classList.add('live');
+  const laneBox = ropeBox(laneSvg);
+  study.forEach((s) => { s.rope = rope(laneBox, 2); });
+  const dropBox = ropeBox(laneSvg);
+  const fall = rope(dropBox, 1);
+  const fallMove = springs(() => drawFall());
+  const fx = fallMove.add(0, 150, 19), fy = fallMove.add(0, 150, 19), ex = fallMove.add(0, 105, 17);
+  let picked3 = study[0];
+  const setPath = (w, d, hair) => { [w.case, w.core, w.flow].forEach((n) => n.setAttribute('d', d)); w.hairs.forEach((n, i) => n.setAttribute('d', hair ? hair(i) : d)); };
+  const ends = (w, a, b) => [[w.from, a], [w.to, b]].forEach(([n, q]) => { n.setAttribute('cx', q[0]); n.setAttribute('cy', q[1]); });
+  const seen3 = (w, on) => [w.case, w.core, w.flow, ...w.hairs, w.from, w.to].forEach((n) => { n.style.display = on ? '' : 'none'; });
+  // Time runs to the right, newest first.
+  function drawLanes() {
+    if (!lanes.offsetWidth) return;
+    const small = slim();
+    const L = lanes.getBoundingClientRect();
+    if (small) {
+      // Every study is a card with the same time scale, so cards can be compared from top to bottom.
+      const C = seat(study[0].b, lanes);
+      const x0 = C.x + 34, W = C.w - 34 - 24;
+      const at = (t) => x0 + (nowAt - t) / (nowAt - FIRST - 0.5) * W;
+      ticks.forEach((t) => { t.n.style.transform = `translate(${at(Math.max(FIRST + 0.62, Math.min(nowAt - 0.22, t.y + 0.5)))}px,0) translateX(-50%)`; });
+      study.forEach((s) => {
+        const B = seat(s.b, lanes), x1 = at(s.to), x2 = at(s.from), y = B.y + B.h - 19;
+        s.at = [x1, y];
+        setPath(s.rope, `M${x1} ${y}H${x2}`, (h) => `M${x1} ${y}C${x1 + (x2 - x1) * 0.3} ${y + [6, -6][h]} ${x1 + (x2 - x1) * 0.7} ${y + [-6, 6][h]} ${x2} ${y}`);
+        ends(s.rope, [x1, y], [x2, y]);
+      });
+      bits.forEach((q) => { q.b.tabIndex = -1; q.b.setAttribute('aria-hidden', 'true'); });
+      bits.forEach((q) => { q.b.style.transform = `translate(${at(q.at) - 13}px,${built.at[1] - 13}px)`; });
+      seen3(fall, false);
+      return;
+    }
+    const W = L.width - 8;
+    const at = (t) => (nowAt + 0.06 - t) / (nowAt + 0.06 - FIRST - 0.55) * W;
+    const head = 34;
+    ticks.forEach((t) => { t.n.style.transform = `translate(${at(Math.max(FIRST + 0.74, Math.min(nowAt - 0.45, t.y + 0.5)))}px,0) translateX(-50%)`; });
+    study.forEach((s) => {
+      const x1 = at(s.to), x2 = at(s.from);
+      s.b.style.setProperty('--x', x1 + 'px');
+      s.n.classList.toggle('end', x1 > W * 0.66);
+      const B = seat(s.b, lanes);
+      const y = B.y + B.h - 19;
+      s.at = [x1, y];
+      setPath(s.rope, `M${x1} ${y}H${x2}`, (h) => `M${x1} ${y}C${x1 + (x2 - x1) * 0.3} ${y + [13, -12][h]} ${x1 + (x2 - x1) * 0.7} ${y + [-12, 13][h]} ${x2} ${y}`);
+      ends(s.rope, [x1, y], [x2, y]);
+    });
+    bits.forEach((q) => { q.b.tabIndex = 0; q.b.removeAttribute('aria-hidden'); });
+    bits.forEach((q) => { q.b.style.transform = `translate(${at(q.at) - 14}px,${built.at[1] - 14}px)`; });
+    lanes.style.setProperty('--head', head + 'px');
+  }
+  function drawFall() {
+    if (!lanes.offsetWidth || slim()) return;
+    const P = seat(picked3.pane, lanes);
+    const a = [fx.x, fy.x], b = [ex.x, P.y], h = b[1] - a[1];
+    seen3(fall, true);
+    setPath(fall, `M${a}C${a[0]} ${a[1] + h * 0.6} ${b[0]} ${b[1] - h * 0.6} ${b}`, () => `M${a}C${a[0] + 18} ${a[1] + h * 0.5} ${b[0] - 18} ${b[1] - h * 0.5} ${b}`);
+    ends(fall, a, b);
+  }
+  function aimFall() { if (slim() || !picked3.at) return; fx.to = picked3.at[0]; ex.to = picked3.at[0] + 12; fy.to = picked3.at[1]; }
+  const lightLane = () => study.forEach((s) => { const on = s.b.getAttribute('aria-expanded') === 'true'; const w = s.rope; [w.case, w.core, ...w.hairs, w.from, w.to].forEach((n) => n.classList.toggle('lit', on)); });
+  function openStudy(s, keep) {
+    const was = picked3;
+    if (!keep || s !== built) mark3(-1);
+    if (slim()) {
+      const open = keep || s.b.getAttribute('aria-expanded') === 'false';
+      const hold3 = pin(s.b);
+      study.forEach((x) => { if (x !== s && x.b.getAttribute('aria-expanded') === 'true') unfold(x.pane, false); x.b.setAttribute('aria-expanded', String(x === s && open)); });
+      unfold(s.pane, open);
+      if (calmNow()) hold3();
+      picked3 = s;
+      lightLane();
+      if (open) signal([all('#education .spine .flow')[study.indexOf(s)], s.rope.flow].filter(Boolean), 120);
+      return;
+    }
+    if (s === was && s.b.getAttribute('aria-expanded') === 'true') return;
+    picked3 = s;
+    study.forEach((x) => { stopFold(x.pane); x.b.setAttribute('aria-expanded', String(x === s)); x.pane.hidden = x !== s; });
+    lightLane();
+    laySpine($('#education'));
+    aimFall();
+    fallMove.go();
+    if (calmNow() || busy) return;
+    enter([...s.pane.children], 'translateX(' + (s.at[0] > (was.at || [0])[0] ? 26 : -26) + 'px)', 0);
+    const line = all('#education .spine .flow')[study.indexOf(s)];
+    signal([line, s.rope.flow].filter(Boolean), 0);
+    setTimeout(() => signal([fall.flow], 0), 380);
+  }
+  study.forEach((s) => s.b.addEventListener('click', () => openStudy(s)));
+  relay.education = () => { drawLanes(); fallMove.lay(aimFall); };
+  extra.education = (put, cores) => {
+    study.forEach((s, i) => {
+      const start = cores[i] ? cores[i].getTotalLength() : 0;
+      put([s.rope.case, s.rope.core, ...s.rope.hairs], start, (p) => [[s.rope.from, start], [s.rope.to, start + p.getTotalLength()]]);
+      if (!slim() && s === picked3) put([fall.case, fall.core, ...fall.hairs], start, (p) => [[fall.from, start], [fall.to, start + p.getTotalLength()]]);
+    });
+  };
+  // The layout decides first what is open: the newest study on a wide screen, nothing on a small one.
+  const startStudy = () => { study.forEach((s, i) => { stopFold(s.pane); const on = !slim() && !i; s.b.setAttribute('aria-expanded', String(on)); s.pane.hidden = !on; }); picked3 = study[0]; lightLane(); };
+  startStudy();
+  let eduSlim = slim();
+  addEventListener('resize', () => { if (slim() !== eduSlim) { eduSlim = slim(); startStudy(); laySpine($('#education')); } });
 
   /* ---------- Contact: choose what it is about, and the line is connected ---------- */
   // Assembled here so simple address harvesters do not find it in the HTML.
@@ -2329,7 +2627,7 @@
   frost();
 
   /* ---------- Light that follows the pointer across the glass panels ---------- */
-  const GLASS = '.pmore,.hd button,.deep,.mailbox,.reach a,#jobpane,.console,.rules>div,.pair>div,.wideb,.site,#svc button,.sheet,.way,.why button,.dev,.rest';
+  const GLASS = '.pmore,.hd button,.deep,.mailbox,.reach a,#jobpane,.console,.rules>div,.pair>div,.wideb,.site,#svc button,#pview,.sheet,.way,.why button,.dev,.rest';
   let spot = 0;
   if (!touch && !still.matches) {
     addEventListener('pointermove', (e) => {

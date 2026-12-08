@@ -60,6 +60,7 @@
     <p class="sum lead">I implement, manage and advise on network security for organizations that cannot afford downtime or a breach.</p>
     <p class="sum">My experience comes from large, demanding environments, including national banking and government. I can help you find the right solution, put it into production and keep it running.</p>
     <p class="proof" id="proof" hidden></p>
+    <p class="speak">Indonesian (native), English (intermediate)</p>
   </div>
   <div class="photo"><div class="halo"><div class="who"><img class="formal" src="assets/sectio.webp" width="704" height="916" alt="Portrait of Sectio in a dark suit and tie"></div></div></div>
   <svg id="cables" aria-hidden="true"></svg>
@@ -67,8 +68,8 @@
     <a class="port" href="#projects"><i class="jack"></i><b>Projects</b><span>Delivered client solutions</span></a>
     <a class="port" href="#experience"><i class="jack"></i><b>Experience</b><span>Roles and responsibilities</span></a>
     <a class="port" href="#education"><i class="jack"></i><b>Education</b><span>Degrees and coursework</span></a>
-    <a class="port" href="#vendors"><i class="jack"></i><b>Vendors</b><span>Security platforms used</span></a>
-    <a class="port" href="#tools"><i class="jack"></i><b>Tools</b><span>Monitoring and analysis</span></a>
+    <a class="port" href="#vendors"><i class="jack"></i><b>Vendors</b><span>35 names, by technology</span></a>
+    <a class="port" href="#tools"><i class="jack"></i><b>Tools</b><span>For every step of the work</span></a>
     <a class="port" href="#certificates"><i class="jack"></i><b>Certificates</b><span>Professional credentials</span></a>
     <a class="port" href="#contact"><i class="jack"></i><b>Contact</b><span>Discuss a role or project</span></a>
     <a class="port" href="#lab"><i class="jack"></i><b>Lab</b><span>Interactive security challenges</span></a>
@@ -88,8 +89,11 @@
   </form>
   <div class="body">
     <div class="cols"><p class="found" id="found" aria-live="polite"></p><span>Sector</span><span>Type of work</span></div>
-    <div id="plist" class="plist"></div>
-    <p class="more"><button type="button" id="more" hidden></button></p>
+    <div class="desk" id="desk">
+      <svg class="tie" aria-hidden="true"></svg>
+      <div class="dlist"><div id="plist" class="plist"></div><p class="more"><button type="button" id="more" hidden></button></p></div>
+      <div id="pview" aria-live="polite" hidden></div>
+    </div>
     <p class="note">Client names are left out for confidentiality.</p>
   </div>
 </section>
@@ -135,15 +139,16 @@
   <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Education</h2><p>Telecommunication engineering and computer systems.</p></div>
   <div class="deck strip"></div>
   <div class="body">
-    <div class="nodes n4">
-      <article class="node sch"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-bin"><i class="jack"></i><span class="yr">2025 to present</span><b class="t">Universitas Bina Nusantara</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">In progress</span></button></h3>
+    <div class="lanes" id="lanes">
+      <svg class="run" aria-hidden="true"></svg>
+      <article class="lane" data-from="2025.7" data-to="now"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-bin"><i class="jack"></i><b class="t">Universitas Bina Nusantara</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">2025 to present, in progress</span></button></h3>
         <div class="deep" id="s-bin"><p>In progress. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Cybersecurity Fundamentals</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li></ul></div></article>
-      <article class="node sch"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-pnj"><i class="jack"></i><span class="yr">2020 to 2023</span><b class="t">Politeknik Negeri Jakarta</b><span class="deg">Diploma in Telecommunication Engineering</span><span class="gp">GPA 3.48 of 4.00</span></button></h3>
+      <article class="lane" data-from="2020.7" data-to="2023.7"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-pnj"><i class="jack"></i><b class="t">Politeknik Negeri Jakarta</b><span class="deg">Diploma in Telecommunication Engineering</span><span class="gp">2020 to 2023, GPA 3.48 of 4.00</span></button></h3>
         <div class="deep" id="s-pnj"><p>Completed. Relevant courses:</p><ul class="items plain"><li>Telecommunication Networks</li><li>Digital Communication Systems</li><li>Signals and Systems</li><li>Antennas and Wave Propagation</li><li>Digital Signal Processing</li></ul></div></article>
-      <article class="node sch"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-gun"><i class="jack"></i><span class="yr">2020 to 2021</span><b class="t">Universitas Gunadarma</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">GPA 3.93 of 4.00</span></button></h3>
+      <article class="lane" data-from="2022.05" data-to="2023.6"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-own"><i class="jack"></i><b class="t">Student projects</b><span class="deg">Devices I built while studying</span><span class="gp">2022 to 2023, 5 projects</span></button></h3>
+        <div class="deep" id="s-own"><ul class="items "><li data-at="2023.4"><b>Sign language interpreter</b>for ordering food, 2023</li><li data-at="2022.95"><b>Fire detector</b>on Arduino, 2022</li><li data-at="2022.72"><b>Smart gate</b>controlled by phone, 2022</li><li data-at="2022.49"><b>Attendance device</b>over GSM, 2022</li><li data-at="2022.26"><b>Plant watering</b>with IoT sensors, 2022</li></ul></div></article>
+      <article class="lane" data-from="2020.7" data-to="2021.95"><h3 role="heading" aria-level="2"><button type="button" data-plug="left" aria-controls="s-gun"><i class="jack"></i><b class="t">Universitas Gunadarma</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">2020 to 2021, GPA 3.93 of 4.00</span></button></h3>
         <div class="deep" id="s-gun"><p>Three semesters. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li><li>Discrete Mathematics</li></ul></div></article>
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-own"><i class="jack"></i><span class="yr">2022 to 2023</span><b class="t">Student projects</b><span class="deg">Devices I built while studying</span><span class="gp">5 projects</span></button></h3>
-        <div class="deep" id="s-own"><ul class="items "><li><b>Sign language interpreter</b>for ordering food, 2023</li><li><b>Fire detector</b>on Arduino, 2022</li><li><b>Smart gate</b>controlled by phone, 2022</li><li><b>Attendance device</b>over GSM, 2022</li><li><b>Plant watering</b>with IoT sensors, 2022</li></ul></div></article>
     </div>
     <p class="note">Languages: Indonesian (native) and English (intermediate).</p>
   </div>

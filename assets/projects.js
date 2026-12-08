@@ -12,12 +12,14 @@
   tech      products used ("" to hide)
   steps     optional, turns the project into a case study: [title, text] for each step
   result    optional, the outcome of a case study
+  job       optional, the job it belongs to: e-mvt, e-psi, e-kis, e-ne, e-air or e-bkn
 
   Indonesian text for new projects goes in lang.js.
 */
 window.PROJECTS = [
   {
     year: '2024 to 2026',
+    job: 'e-psi',
     title: 'Managed security for a bank DMZ',
     sector: 'Banking',
     type: 'Managed service',
@@ -37,6 +39,7 @@ window.PROJECTS = [
   },
   {
     year: '2026',
+    job: 'e-mvt',
     title: 'WAF replacement, from F5 to Imperva',
     sector: 'Banking',
     type: 'Migration',
@@ -54,6 +57,7 @@ window.PROJECTS = [
   },
   {
     year: '2026',
+    job: 'e-mvt',
     title: 'Advanced WAF implementation',
     sector: 'Government',
     type: 'Implementation',
@@ -64,6 +68,7 @@ window.PROJECTS = [
   },
   {
     year: '2026',
+    job: 'e-mvt',
     title: 'Firewall replacement in two data centers',
     sector: 'Securities',
     type: 'Migration',
@@ -74,6 +79,7 @@ window.PROJECTS = [
   },
   {
     year: '2026',
+    job: 'e-mvt',
     title: 'Perimeter firewalls for a hospital group',
     sector: 'Healthcare',
     type: 'Implementation',
@@ -84,6 +90,7 @@ window.PROJECTS = [
   },
   {
     year: '2026',
+    job: 'e-mvt',
     title: 'Separate data center and campus firewalls',
     sector: 'Education',
     type: 'In progress',
@@ -94,6 +101,7 @@ window.PROJECTS = [
   },
   {
     year: '2023',
+    job: 'e-ne',
     title: 'Firewall, switching and wireless installation',
     sector: 'Government',
     type: 'Implementation',
@@ -104,6 +112,7 @@ window.PROJECTS = [
   },
   {
     year: '2023',
+    job: 'e-ne',
     title: 'Hospital network implementation',
     sector: 'Healthcare',
     type: 'Implementation',
@@ -114,6 +123,7 @@ window.PROJECTS = [
   },
   {
     year: '2023',
+    job: 'e-ne',
     title: 'Wireless implementation and management',
     sector: 'State-owned',
     type: 'Implementation',
@@ -124,6 +134,7 @@ window.PROJECTS = [
   },
   {
     year: '2022',
+    job: 'e-air',
     title: 'Radio testing and navigation calibration',
     sector: 'Aviation',
     type: 'Internship',
@@ -134,6 +145,7 @@ window.PROJECTS = [
   },
   {
     year: '2022',
+    job: 'e-air',
     title: 'Annual radar maintenance',
     sector: 'Aviation',
     type: 'Internship',
@@ -144,6 +156,7 @@ window.PROJECTS = [
   },
   {
     year: '2019',
+    job: 'e-bkn',
     title: 'Head office network overhaul',
     sector: 'Government',
     type: 'Internship',
