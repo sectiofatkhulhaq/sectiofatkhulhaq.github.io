@@ -4,7 +4,7 @@
   'use strict';
   const D = {
     // Vendors page
-    'Vendors I work with, by technology.': 'Vendor yang saya pegang, menurut teknologi.',
+    'Choose a technology to see its vendors, or a vendor to see its technologies.': 'Pilih teknologi untuk melihat vendornya, atau vendor untuk melihat teknologinya.',
     'Technologies': 'Teknologi',
     'VPN, ZTNA and SASE': 'VPN, ZTNA, dan SASE',
     'SIEM and SOAR': 'SIEM dan SOAR',
@@ -104,7 +104,7 @@
     'Design and document': 'Desain dan dokumentasi',
     'Network architecture, topology diagrams and technical documentation.': 'Arsitektur jaringan, diagram topologi, dan dokumentasi teknis.',
     // Certificates
-    'Professional credentials, with the year I earned each one.': 'Sertifikasi profesional beserta tahun perolehannya.', 'NSE 1 to NSE 5': 'NSE 1 sampai NSE 5', 'Cybersecurity, FortiOS and FortiSwitch': 'Keamanan siber, FortiOS, dan FortiSwitch', '5 certificates, 2026': '5 sertifikat, 2026', 'RSE and RCNA': 'RSE dan RCNA', 'Enterprise, routing, switching and WLAN': 'Enterprise, routing, switching, dan WLAN', '3 certificates, 2023 to 2024': '3 sertifikat, 2023 sampai 2024', 'National': 'Nasional', 'Indonesia’s professional certification authority': 'Badan Nasional Sertifikasi Profesi', '2 certificates, 2019 to 2020': '2 sertifikat, 2019 sampai 2020',
+    'Choose one to see it up close.': 'Pilih satu untuk melihatnya dari dekat.', 'Issuer': 'Penerbit', 'Issued by': 'Diterbitkan oleh', 'Earned': 'Diperoleh', 'Valid until': 'Berlaku sampai', 'Certificate number': 'Nomor sertifikat', 'Previous certificate': 'Sertifikat sebelumnya', 'Next certificate': 'Sertifikat berikutnya',
     // Contact
     'For a role, a project or a second opinion on your network security.': 'Untuk posisi, proyek, atau pendapat kedua soal keamanan jaringan Anda.', 'Copy email address': 'Salin alamat email', 'Email address copied': 'Alamat email tersalin', 'Address selected, press Ctrl+C': 'Alamat terpilih, tekan Ctrl+C', 'My full CV is available on request.': 'CV lengkap tersedia berdasarkan permintaan.', 'This site sets no cookies, runs no trackers and loads nothing from other servers.': 'Situs ini tidak memasang cookie, tidak melacak, dan tidak memuat apa pun dari server lain.',
     // Lab
@@ -149,10 +149,14 @@
     'Correct': 'Benar', 'Next question': 'Soal berikutnya', 'How to work it out': 'Cara menghitungnya', 'Subtract the prefix from 32 to get the host bits. Two to that power is the block size, and networks start at multiples of it.': 'Kurangi 32 dengan prefix untuk mendapat bit host. Dua pangkat angka itu adalah ukuran blok, dan network dimulai di kelipatannya.', 'correct answers': 'jawaban benar', 'Why it matters': 'Kenapa ini penting', 'Every firewall rule, route and VLAN depends on getting these boundaries right. One wrong prefix can open far more than intended.': 'Setiap rule firewall, route, dan VLAN bergantung pada batas ini. Satu prefix yang salah bisa membuka jauh lebih banyak dari yang dimaksud.',
     'Close': 'Tutup'
   };
+  const FULL = { January: 'Januari', February: 'Februari', March: 'Maret', May: 'Mei', June: 'Juni', July: 'Juli', August: 'Agustus', October: 'Oktober', December: 'Desember' };
   const MONTH = { May: 'Mei', Aug: 'Agu', Oct: 'Okt', Dec: 'Des' };
   const many = (s, sep) => s.split(', ').map(t).join(sep || ', ');
   // Texts that contain numbers or names.
   const R = [
+    [/^(January|February|March|April|May|June|July|August|September|October|November|December)( \d+,)? (\d{4})$/, (m) => `${m[2] ? m[2].slice(1, -1) + ' ' : ''}${FULL[m[1]] || m[1]} ${m[3]}`],
+    [/^Verify with (.+)$/, (m) => 'Verifikasi di ' + m[1]],
+    [/^(.+) certificate from (.+)$/, (m) => `Sertifikat ${m[1]} dari ${m[2]}`],
     [/^(\d+) of (\d+) completed$/, (m) => `${m[1]} dari ${m[2]} selesai`],
     [/^(\d+) projects$/, (m) => `${m[1]} proyek`],
     [/^(\d+) of (\d+) projects$/, (m) => `${m[1]} dari ${m[2]} proyek`],

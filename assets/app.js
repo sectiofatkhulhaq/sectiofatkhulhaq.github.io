@@ -738,7 +738,7 @@
     frame = requestAnimationFrame(go);
   }
   let late = false;
-  const contents = (v) => all(':scope > .top, :scope > .deck, :scope > .body > *:not(.plist):not(.map), .year > *:not(svg), .map > *:not(svg)', v).filter((n) => n.getClientRects().length);
+  const contents = (v) => all(':scope > .top, :scope > .deck, :scope > .body > *:not(.plist):not(.loom), .year > *:not(svg), .loom > *:not(svg)', v).filter((n) => n.getClientRects().length);
   const fade = (list, on, ms, wait) => list.map((n) => n.animate(on ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: wait || 0, easing: 'ease-out', fill: 'both' }));
   const enter = (list, from) => list.map((n, i) => n.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 50, easing: 'cubic-bezier(.15,.7,.2,1)', fill: 'backwards' }));
   const freeze = (n, cls, top) => { n.classList.add(cls); n.style.top = top + 'px'; };
@@ -807,7 +807,7 @@
     if (!first) v.querySelector('h2').focus({ preventScroll: true });
     laySpine(v);
     all('.year', v).forEach(wireYear);
-    drawMap();
+    drawLoom();
     if (calm) { spinTo(next); if (cam.w) fly(1); return; }
 
     const set = cableSet(v);
@@ -829,6 +829,7 @@
       body.classList.remove('arriving');
       thaw(old, prev ? 'gone' : 'under');
       if (next === 'experience' && innerWidth > 900) drop(true, true);
+      if (next === 'certificates') settle();
       signal(all('.spine .flow', v).slice(0, 1), 60);
     });
   }
@@ -933,10 +934,12 @@
     const ways = all('[data-plug]', v).filter((b) => b.getClientRects().length).map((b) => {
       const jack = b.querySelector('.jack');
       const k = (jack || b).getBoundingClientRect();
-      const above = b.dataset.plug === 'top' && innerWidth > 900;
+      const hang = b.dataset.plug === 'hang';
+      const above = hang || (b.dataset.plug === 'top' && innerWidth > 900);
+      const lift = hang ? (innerWidth > 900 ? 36 : 25) : 48;
       const x = (jack ? k.left + k.width / 2 : k.left) - V.left;
       const y = (jack || k.height < 260 ? k.top + k.height / 2 : k.top + 42) - V.top;
-      return { x, y, jack, d: run(above ? [[x0, -8], [x0, y - 48], [x, y - 48], [x, y]] : [[x0, -8], [x0, y], [x, y]], above ? 18 : 16) };
+      return { x, y, jack, d: run(above ? [[x0, -8], [x0, y - lift], [x, y - lift], [x, y]] : [[x0, -8], [x0, y], [x, y]], above ? 18 : 16) };
     });
     const g = (...kids) => svg('g', { class: 'wire' }, ...kids);
     v.querySelector('.spine').replaceChildren(
@@ -944,7 +947,7 @@
       ...ways.map((w) => g(svg('path', { class: 'core', d: w.d }), svg('rect', { class: 'plug', x: w.x - (w.jack ? 10 : 7), y: w.y - 9, width: w.jack ? 20 : 14, height: 18, rx: 3 }))),
       ...ways.map((w) => g(svg('path', { class: 'flow', d: w.d }))),
       g(svg('rect', { class: 'collar', x: x0 - 13, y: edge - 9, width: 26, height: 12, rx: 3 })));
-    if (v.id === 'vendors') drawMap();
+    if (v.id === 'vendors') drawLoom();
   }
   function laySpine(v) {
     if (!v) return;
@@ -1161,7 +1164,7 @@
   pickJob(0, true);
   all('.year', exp).forEach((y) => jobRO.observe(y));
 
-  /* ---------- Education, tools, certificates: pick a box, see inside ---------- */
+  /* ---------- Education: pick a box, see inside ---------- */
   all('.nodes').forEach((set) => {
     const heads = all('.node button', set);
     const pane = (b) => document.getElementById(b.getAttribute('aria-controls'));
@@ -1212,29 +1215,80 @@
   // Used by the command line.
   const vendors = [...new Set(market.flatMap((m) => m[1]))]
     .map((n) => [n, [], market.filter((m) => m[1].includes(n)).map((m) => m[0]).join(', ')]);
-  const map = $('#map');
-  const mapSvg = map.querySelector('svg');
+  const loom = $('#loom');
+  const loomSvg = loom.querySelector('svg');
+  const techBox = $('#techs');
+  const nameBox = $('#names');
   const wires = [];
-  let tech = -1;
-  let vb = [];
-  const jb = market.map(([t], i) => el('button', { type: 'button', 'data-plug': 'left', 'aria-pressed': 'false', on: () => chooseTech(i) }, el('i', { cls: 'jack' }), t));
-  $('#m-jobs').append(...jb);
+  let tech = 0;
+  let maker = -1;
+  const tq = market.map(([t], i) => el('button', { type: 'button', 'data-plug': 'left', 'aria-pressed': 'false', on: () => chooseTech(i) }, el('i', { cls: 'jack' }), el('span', { textContent: t })));
+  // Every vendor has a fixed place, near the technologies it belongs to. The more technologies, the larger the name.
+  const spots = vendors.map(([name]) => {
+    const on = market.flatMap((m, i) => (m[1].includes(name) ? [i] : []));
+    return { name, on, at: on.reduce((a, b) => a + b, 0) / on.length };
+  }).sort((a, b) => a.at - b.at);
+  const ROWS = Math.ceil(spots.length / 4);
+  const nb = spots.map((v, i) => {
+    const b = el('button', { type: 'button', 'aria-pressed': 'false', cls: v.on.length > 2 ? 'big' : v.on.length > 1 ? 'mid' : '', on: () => chooseVendor(i) }, el('span', { textContent: v.name }));
+    const col = [0, 2, 1, 3][i % 4];
+    // The four columns sit a quarter of a row apart, so a cable to the last column passes between the names before it.
+    b.style.gridArea = `${Math.floor(i / 4) * 4 + 1 + [0, 2, 1, 3][col]} / ${col + 1} / span 4 / span 1`;
+    return b;
+  });
+  nameBox.style.setProperty('--rows', ROWS * 4 + 3);
+  techBox.append(...tq);
+  nameBox.append(...nb);
+  const slim = () => innerWidth <= 900;
+  // On a small screen the vendors open under the chosen technology.
+  function placeNames() {
+    const want = slim() ? tq[tech] : techBox;
+    if (nameBox.previousElementSibling !== want) want.after(nameBox);
+  }
   // On the left the cables are dressed, as on every page. On the right they flow freely, each with a few loose fibres beside it.
-  function drawMap(swing = 0, phase = 0) {
-    const M = map.getBoundingClientRect();
+  function drawLoom(swing = 0, phase = 0) {
+    const M = loom.getBoundingClientRect();
     if (!M.width) return;
-    const last = (wires.length - 1) / 2;
+    const gx = nameBox.getBoundingClientRect().left - M.left - 4;
+    const small = slim();
+    const wide = nameBox.offsetWidth / 4;
+    const row = nameBox.offsetHeight / (ROWS * 4 + 3) * 4;
+    const fan = new Map();
+    wires.forEach((w) => fan.set(w.ji, (fan.get(w.ji) || 0) + 1));
+    const used = new Map();
     wires.forEach((w, n) => {
-      const a = jb[w.ji].getBoundingClientRect();
-      const b = vb[n].getBoundingClientRect();
-      const x1 = a.right - M.left, y1 = a.top + a.height / 2 - M.top + (n - last) * Math.min(6, (a.height - 10) / wires.length);
+      const a = tq[w.ji].getBoundingClientRect();
+      const b = nb[w.ni].getBoundingClientRect();
+      const of = fan.get(w.ji);
+      const k = used.get(w.ji) || 0;
+      used.set(w.ji, k + 1);
+      const step = (k - (of - 1) / 2);
       const x2 = b.left - M.left, y2 = b.top + b.height / 2 - M.top;
-      const m = x2 - x1;
       const sway = swing * Math.sin(phase + n * 0.9);
-      const flow = (lift, pull) => `M${x1} ${y1}C${x1 + m * (0.52 + pull)} ${y1 + lift + sway} ${x2 - m * (0.52 - pull)} ${y2 - lift - sway * 0.7} ${x2} ${y2}`;
+      let x1, y1, flow;
+      if (small) {
+        x1 = a.left - M.left + 46 - step * 7; y1 = a.bottom - M.top - 1;
+        const h = y2 - y1;
+        flow = (lift, pull) => `M${x1} ${y1}C${x1 + lift * 0.5 + sway} ${y1 + h * (0.75 + pull)} ${x2 - (x2 - x1) * 0.62} ${y2 + lift * 0.4 + sway * 0.5} ${x2} ${y2}`;
+      } else {
+        x1 = a.right - M.left; y1 = a.top + a.height / 2 - M.top + step * Math.min(5, (a.height - 12) / of);
+        const g = gx - x1;
+        flow = (lift, pull) => {
+          // Past the names in front of it, the cable weaves through the gaps between the rows.
+          const via = [[], [0], [0.25, -0.25], [-0.25, 0.25, 0]][w.col].map((k) => y2 + k * row);
+          let y = via.length ? via[0] : y2;
+          let d = `M${x1} ${y1}C${x1 + g * (0.6 + pull)} ${y1 + lift + sway} ${gx - g * (0.55 - pull)} ${y - lift * 0.5 - sway * 0.6} ${gx} ${y}`;
+          const out = lift * 0.12;
+          [...via.slice(1), ...(via.length ? [y2] : [])].forEach((to, c) => {
+            const a1 = gx + c * wide + wide * 0.5, b1 = gx + (c + 1) * wide + (c === via.length - 1 ? 4 : wide * 0.1);
+            d += `L${a1} ${y}C${a1 + (b1 - a1) * 0.5} ${y + out} ${b1 - (b1 - a1) * 0.5} ${to - out} ${b1} ${to}`;
+            y = to;
+          });
+          return d;
+        };
+      }
       [w.case, w.core, w.flow].forEach((p) => p.setAttribute('d', flow(0, 0)));
-      const wide = Math.min(1, m / 420);
-      w.hairs.forEach((p, h) => p.setAttribute('d', flow([-46, 34, 78][h] * wide + sway * (h + 1) * 0.5, [0.1, -0.12, 0.2][h])));
+      w.hairs.forEach((p, h) => p.setAttribute('d', flow([-40, 30, 64][h] * (small ? 0.4 : 1) + sway * (h + 1) * 0.5, [0.1, -0.12, 0.18][h])));
       [[w.from, x1, y1], [w.to, x2, y2]].forEach(([q, x, y]) => { q.setAttribute('cx', x); q.setAttribute('cy', y); });
     });
   }
@@ -1246,42 +1300,193 @@
     const t0 = performance.now();
     const go = (now) => {
       const t = Math.max(0, now - t0) / 1900;
-      if (t >= 1 || busy) { drawMap(); return; }
-      drawMap(30 * Math.min(1, t * 6) * (1 - t) ** 2, t * 13);
+      if (t >= 1 || busy) { drawLoom(); return; }
+      drawLoom(30 * Math.min(1, t * 6) * (1 - t) ** 2, t * 13);
       swinging = requestAnimationFrame(go);
     };
     swinging = requestAnimationFrame(go);
   }
-  function chooseTech(i) {
-    const first = tech < 0;
-    tech = i;
-    const list = market[i][1];
-    jb.forEach((b, n) => { b.classList.toggle('on', n === i); b.classList.remove('also'); b.setAttribute('aria-pressed', String(n === i)); });
-    vb = list.map((v, n) => el('button', { type: 'button', textContent: v, 'aria-pressed': 'false', on: () => chooseVendor(n) }));
-    $('#m-vendors').replaceChildren(...vb);
-    wires.length = 0;
+  function plugIn(pairs, quick) {
     const path = (cls) => svg('path', { class: cls });
-    wires.push(...list.map(() => ({ ji: i, case: path('case'), core: path('core'), flow: path('flow'), hairs: [0, 1, 2].map(() => path('hair')), from: svg('circle', { r: 3.5 }), to: svg('circle', { r: 5 }) })));
+    wires.length = 0;
+    wires.push(...pairs.map(([ji, ni]) => ({ ji, ni, col: [0, 2, 1, 3][ni % 4], case: path('case'), core: path('core'), flow: path('flow'), hairs: [0, 1, 2].map(() => path('hair')), from: svg('circle', { r: 3.5 }), to: svg('circle', { r: 5 }) })));
     const layer1 = (pick) => svg('g', { class: 'wire' }, ...wires.flatMap(pick));
-    mapSvg.replaceChildren(layer1((w) => w.hairs), layer1((w) => w.case), layer1((w) => w.core), layer1((w) => [w.from, w.to]), layer1((w) => w.flow));
-    drawMap();
-    if (first || calmNow()) return;
-    wires.forEach((w, n) => { grow([w.case, w.core], 480, n * 35); grow(w.hairs, 700, 80 + n * 35); pop([w.to], 440 + n * 35); });
+    loomSvg.replaceChildren(layer1((w) => w.hairs), layer1((w) => w.case), layer1((w) => w.core), layer1((w) => [w.from, w.to]), layer1((w) => w.flow));
+    drawLoom();
+    if (quick || calmNow()) return;
+    wires.forEach((w, n) => { grow([w.case, w.core], 520, n * 35); grow(w.hairs, 760, 80 + n * 35); pop([w.to], 480 + n * 35); });
     swing();
-    fade(vb, true, 260, 60);
-    signal([all('#vendors .spine .flow')[i]].filter(Boolean), 0);
-    signal(wires.map((w) => w.flow), 420);
+    const flows = all('#vendors .spine .flow');
+    signal([...new Set(pairs.map((x) => x[0]))].map((i) => flows[i]).filter(Boolean), 0);
+    signal(wires.map((w) => w.flow), 460);
   }
-  // Choosing a vendor outlines the other technologies it appears in.
+  function light(techs, names, pressed) {
+    tq.forEach((b, i) => { b.classList.toggle('on', techs.includes(i)); b.classList.remove('also'); b.setAttribute('aria-pressed', String(b === pressed)); });
+    nb.forEach((b, i) => { b.classList.toggle('on', names.includes(i)); b.setAttribute('aria-pressed', String(b === pressed)); });
+  }
+  function chooseTech(i, quick) {
+    const was = tq.map((b) => b.getBoundingClientRect().top);
+    const changed = i !== tech;
+    tech = i; maker = -1;
+    const names = spots.flatMap((v, n) => (v.on.includes(i) ? [n] : []));
+    placeNames();
+    light([i], names, tq[i]);
+    if (slim() && !quick && changed && !calmNow()) {
+      // The list closes up and opens again around the chosen line, and the cables stay plugged in.
+      const moves = tq.map((b, n) => b.animate([{ transform: `translateY(${was[n] - b.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.3,0,.1,1)' }));
+      fade([nameBox], true, 300, 120).forEach((a) => { a.onfinish = () => a.cancel(); });
+      const go = () => { if (busy) return; laySpine($('#vendors')); if (moves[0].playState === 'running') requestAnimationFrame(go); };
+      go();
+    } else if (slim()) laySpine($('#vendors'));
+    plugIn(names.map((n) => [i, n]), quick);
+  }
+  // Choosing a vendor runs the cables the other way: to every technology it belongs to.
   function chooseVendor(n) {
-    const name = market[tech][1][n];
-    const on = vb[n].getAttribute('aria-pressed') === 'false';
-    vb.forEach((b, i) => b.setAttribute('aria-pressed', String(on && i === n)));
-    jb.forEach((b, i) => b.classList.toggle('also', on && i !== tech && market[i][1].includes(name)));
+    if (maker === n) { chooseTech(tech); return; }
+    maker = n;
+    const on = spots[n].on;
+    if (slim()) {
+      nb.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
+      tq.forEach((b, i) => b.classList.toggle('also', i !== tech && on.includes(i)));
+      return;
+    }
+    light(on, [n], nb[n]);
+    plugIn(on.map((i) => [i, n]));
   }
-  chooseTech(0);
-  const mapRO = new ResizeObserver(() => drawMap());
-  mapRO.observe(map);
+  chooseTech(0, true);
+  let wasSlim = slim();
+  const loomRO = new ResizeObserver(() => {
+    if (slim() !== wasSlim) { wasSlim = slim(); chooseTech(tech, true); }
+    drawLoom();
+  });
+  loomRO.observe(loom);
+
+  /* ---------- Tools: one chassis, six cards. The chosen card opens and its ports show their names. ---------- */
+  const blades = all('#bay .blade');
+  const bladeBtn = blades.map((b) => b.querySelector('button'));
+  function openBlade(i, quick) {
+    if (blades[i].classList.contains('open')) return;
+    const was = blades.map((b) => b.offsetHeight);
+    blades.forEach((b, n) => { b.classList.toggle('open', n === i); bladeBtn[n].setAttribute('aria-expanded', String(n === i)); });
+    if (quick || calmNow()) { laySpine($('#tools')); return; }
+    if (slim()) blades.forEach((b, n) => { const h = b.offsetHeight; if (h !== was[n]) b.animate([{ height: was[n] + 'px' }, { height: h + 'px' }], { duration: 380, easing: 'cubic-bezier(.3,0,.1,1)' }); });
+    all('li', blades[i]).forEach((li, n) => li.firstElementChild.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 130 + n * 22, easing: 'ease-out', fill: 'backwards' }));
+    setTimeout(() => signal([all('#tools .spine .flow')[i]].filter(Boolean), 0), 400);
+  }
+  blades.forEach((b, i) => {
+    bladeBtn[i].append(el('span', { cls: 'gp', textContent: all('li', b).length + ' tools' }));
+    bladeBtn[i].addEventListener('click', () => openBlade(i));
+    spineRO.observe(b);
+  });
+  openBlade(0, true);
+
+  /* ---------- Certificates: a wall of frames, each hanging from the cable ---------- */
+  const whole = (d) => String(d) + '-99-99'.slice(String(d).length - 4);
+  const certs = (Array.isArray(window.CERTIFICATES) ? window.CERTIFICATES : []).map((c, i) => ({ ...c, i })).sort((a, b) => whole(b.date).localeCompare(whole(a.date)) || a.i - b.i);
+  const wall = $('#wall');
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const longDate = (d) => { const [y, m, day] = String(d).split('-'); return (m ? MONTHS[m - 1] + ' ' : '') + (day ? Number(day) + ', ' : '') + y; };
+  // Without a picture, the frame holds the name of the certificate in large type.
+  const picture = (c, alt) => (c.image
+    ? el('img', { src: 'assets/certificates/' + c.image, alt, width: 1600, height: 1132, decoding: 'async' })
+    : el('span', { cls: 'plate', 'aria-hidden': 'true' }, el('b', { textContent: c.code }), el('span', { textContent: c.title })));
+  certs.forEach((c) => {
+    const pic = picture(c, '');
+    if (c.image) pic.loading = 'lazy';
+    c.btn = el('button', { type: 'button', 'data-plug': 'hang', 'aria-haspopup': 'dialog', on: () => lookAt(c, true) }, el('i', { cls: 'jack' }), el('span', { cls: 'frame' }, pic),
+      el('b', { textContent: c.code }), ' ', el('span', { cls: 'ct', textContent: c.title }), ' ', el('span', { cls: 'cm', textContent: c.issuer + ', ' + String(c.date).slice(0, 4) }));
+    c.li = el('li', {}, c.btn);
+    c.btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sway(c.btn, 1.1, 0); });
+  });
+  let onWall = certs;
+  // A frame swings from its socket and comes to rest.
+  function sway(n, deg, delay) {
+    if (calmNow() || busy || n.getAnimations().length) return;
+    n.animate([0, 1, -0.66, 0.38, -0.2, 0.08, 0].map((k) => ({ transform: `rotate(${k * deg}deg)`, easing: 'ease-in-out' })), { duration: 1500, delay });
+  }
+  function settle() { onWall.forEach((c, i) => { if (c.btn.getBoundingClientRect().top < innerHeight) sway(c.btn, i % 2 ? -1.5 : 1.5, i * 45); }); }
+  function hang(from) {
+    onWall = certs.filter((c) => !from || c.issuer === from);
+    const big = onWall.length > 3 ? onWall.find((c) => c.star && c.image) || onWall.find((c) => c.image) : null;
+    const order = onWall.filter((c) => c !== big);
+    if (big) order.splice(2, 0, big);
+    onWall = order;
+    certs.forEach((c) => c.li.classList.toggle('large', c === big));
+    wall.replaceChildren(...onWall.map((c) => c.li));
+    laySpine($('#certificates'));
+  }
+  const issuers = [...new Set(certs.map((c) => c.issuer))];
+  const fromBtn = (v) => el('button', { type: 'button', 'aria-pressed': String(!v), on: (e) => {
+    all('button', $('#c-from')).forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+    const was = new Map(onWall.map((c) => [c, c.btn.getBoundingClientRect()]));
+    hang(v);
+    if (calmNow()) return;
+    onWall.forEach((c, i) => {
+      const a = was.get(c), b = c.btn.getBoundingClientRect();
+      c.li.animate(a ? [{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.3,0,.1,1)' });
+    });
+    const t0 = performance.now();
+    const go = () => { if (busy) return; laySpine($('#certificates')); if (performance.now() - t0 < 480) requestAnimationFrame(go); else settle(); };
+    go();
+  } }, v || 'All', el('i', { textContent: certs.filter((c) => !v || c.issuer === v).length }));
+  $('#c-from').append(...['', ...issuers].map(fromBtn));
+  hang('');
+
+  /* One certificate up close. It grows out of its frame and goes back into it. */
+  const viewer = $('#viewer');
+  const shot = el('div', { cls: 'shot' });
+  const facts = el('div', { cls: 'facts' });
+  const arrow = (d) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d }));
+  const turn = (by) => { const n = onWall.length; lookAt(onWall[(onWall.indexOf(seen) + by + n) % n], false, by); };
+  const pos = el('span', { cls: 'pos' });
+  const vbar = el('div', { cls: 'vbar' },
+    el('button', { type: 'button', 'aria-label': 'Previous certificate', on: () => turn(-1) }, arrow('M15 5l-7 7 7 7')), pos,
+    el('button', { type: 'button', 'aria-label': 'Next certificate', on: () => turn(1) }, arrow('M9 5l7 7-7 7')),
+    el('button', { type: 'button', cls: 'shut', textContent: 'Close', on: () => putBack() }));
+  viewer.append(shot, el('div', { cls: 'side' }, facts, vbar));
+  let seen = null;
+  const between = (n, a, b, back) => {
+    const f = { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin: '0 0' };
+    const z = { transform: 'none', transformOrigin: '0 0' };
+    return n.animate(back ? [z, f] : [f, z], { duration: back ? 280 : 460, easing: 'cubic-bezier(.25,0,.1,1)', fill: back ? 'forwards' : 'none' });
+  };
+  function lookAt(c, grows, by) {
+    const start = c.btn.querySelector('.frame > *').getBoundingClientRect();
+    seen = c;
+    const pic = picture(c, c.code + ' certificate from ' + c.issuer);
+    const row = (k, v) => (v ? [el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v }))] : []);
+    shot.replaceChildren(pic);
+    facts.replaceChildren(el('h2', { id: 'v-name', textContent: c.code }), el('p', { textContent: c.title }),
+      el('dl', {}, ...row('Issued by', c.issuer), ...row('Earned', longDate(c.date)), ...row('Valid until', c.until && longDate(c.until)), ...row('Certificate number', c.number)),
+      ...(c.verify ? [el('a', { href: c.verify, target: '_blank', rel: 'noopener noreferrer', textContent: 'Verify with ' + c.issuer })] : []));
+    pos.textContent = onWall.indexOf(c) + 1 + ' of ' + onWall.length;
+    viewer.classList.remove('leaving');
+    if (!viewer.open) viewer.showModal();
+    if (calmNow()) return;
+    if (grows) between(pic, start, pic.getBoundingClientRect());
+    else enter([pic], `translateX(${by * 60}px)`);
+    fade([facts], true, 300, grows ? 200 : 0).forEach((a) => { a.onfinish = () => a.cancel(); });
+  }
+  function putBack() {
+    const done = () => { if (viewer.open) viewer.close(); };
+    const c = seen;
+    c.btn.scrollIntoView({ block: 'nearest' });
+    if (calmNow()) { done(); c.btn.focus({ preventScroll: true }); return; }
+    const pic = shot.firstElementChild;
+    viewer.classList.add('leaving');
+    between(pic, c.btn.querySelector('.frame > *').getBoundingClientRect(), pic.getBoundingClientRect(), true).onfinish = () => { done(); c.btn.focus({ preventScroll: true }); sway(c.btn, 1.4, 0); };
+  }
+  viewer.addEventListener('cancel', (e) => { e.preventDefault(); putBack(); });
+  viewer.addEventListener('click', (e) => { if (e.target === viewer || e.target === shot) putBack(); });
+  viewer.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); });
+  let swipe = null;
+  shot.addEventListener('touchstart', (e) => { swipe = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  shot.addEventListener('touchend', (e) => {
+    const dx = swipe === null ? 0 : e.changedTouches[0].clientX - swipe;
+    if (Math.abs(dx) > 48 && (!window.visualViewport || visualViewport.scale < 1.05)) turn(dx < 0 ? 1 : -1);
+    swipe = null;
+  });
+  addEventListener('hashchange', () => { if (viewer.open) viewer.close(); });
 
   /* ---------- Lab: attack the network ---------- */
   const info = {
@@ -1441,9 +1646,9 @@
     'show experience': ['Job history', () => jobRows.forEach((b) => { const t = [...b.children].map((x) => x.textContent); say(t[1] + '\n  ' + t[2] + ', ' + t[3]); })],
     'show interfaces': ['Sections of this site', () => names.forEach((n, i) => say(('port' + (i + 1)).padEnd(8) + n.padEnd(15) + 'up'))],
     'show education': ['Degrees', () => all('#education .sch').forEach((s) => say(s.querySelector('.yr').textContent.padEnd(17) + s.querySelector('.t').textContent + '\n' + ' '.repeat(17) + s.querySelector('.deg').textContent))],
-    'show tools': ['Tools by task', () => all('#tools .node').forEach((s) => say(s.querySelector('.t').textContent + '\n  ' + all('li b', s).map((b) => b.textContent).join(', ')))],
-    'show vendors': ['Vendors and products', () => vendors.forEach((v) => say(v[0].padEnd(14) + v[2]))],
-    'show certificates': ['Certificates', () => all('#certificates li').forEach((c) => say(c.querySelector('em').textContent + '  ' + c.querySelector('b').textContent + ' ' + c.querySelector('span').textContent))],
+    'show tools': ['Tools by task', () => all('#tools .blade').forEach((s) => say(s.querySelector('.t').textContent + '\n  ' + all('li', s).map((b) => b.textContent).join(', ')))],
+    'show vendors': ['Vendors by technology', () => vendors.forEach((v) => say(v[0].padEnd(14) + v[2]))],
+    'show certificates': ['Certificates', () => certs.forEach((c) => say(String(c.date).slice(0, 4) + '  ' + c.issuer.padEnd(17) + c.code.padEnd(7) + c.title))],
     'show contact': ['How to reach me', () => say(addr + '\nlinkedin.com/in/sectiofatkhul')],
     'open <section>': ['Go to a section, for example: open lab', null],
     'attack <type>': ['Run one in the lab: ' + Object.keys(info).slice(1, 5).join(', '), null],
@@ -1503,13 +1708,13 @@
   $('#cli-tips').append(...['help', 'show summary', 'show vendors', 'show interfaces', 'attack sqli'].map((c) => el('button', { type: 'button', textContent: c, on: () => exec(c) })));
 
   addEventListener('keydown', (e) => {
-    if (cli.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (cli.open || viewer.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape' && shown) { toTop = true; location.hash = 'home'; }
     if (e.key === '/') { e.preventDefault(); openCli(); }
   });
 
   addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (cli.open) cli.close(); else openCli(); }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k' && !viewer.open) { e.preventDefault(); if (cli.open) cli.close(); else openCli(); }
   });
 
   // Names change length in another language, so everything that was measured is measured again.
@@ -1519,7 +1724,7 @@
     N.same = '';
     buildNet();
     placeMark(true);
-    if (shown) { const v = document.getElementById(shown); laySpine(v); all('.year', v).forEach(wireYear); drawMap(); }
+    if (shown) { const v = document.getElementById(shown); laySpine(v); all('.year', v).forEach(wireYear); drawLoom(); }
     if (!calmNow()) $('main').animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   });
 
@@ -1529,7 +1734,7 @@
   frost();
 
   /* ---------- Light that follows the pointer across the glass panels ---------- */
-  const GLASS = '.pmore,.hd button,.deep,.mailbox,.reach a,#jobpane,.console,.rules>div,.pair>div,.wideb,.site,#svc button,.col button';
+  const GLASS = '.pmore,.hd button,.deep,.mailbox,.reach a,#jobpane,.console,.rules>div,.pair>div,.wideb,.site,#svc button,.blade';
   let spot = 0;
   if (!touch && !still.matches) {
     addEventListener('pointermove', (e) => {

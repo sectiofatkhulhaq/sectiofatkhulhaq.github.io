@@ -4,6 +4,7 @@ Personal portfolio. Plain HTML, CSS and JavaScript, with no build step and no th
 
 - `index.html`: page content
 - `assets/projects.js`: project list, with instructions at the top
+- `assets/certificates.js`: certificate list, with pictures in `assets/certificates/`
 - `assets/lang.js`: Indonesian text
 - `assets/`: styles, scripts, font and images
 

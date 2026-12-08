@@ -24,6 +24,7 @@
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/projects.js" defer></script>
+<script src="assets/certificates.js" defer></script>
 <script src="assets/lang.js" defer></script>
 <script src="assets/app.js" defer></script>
 <script src="assets/lab.js" defer></script>
@@ -149,14 +150,13 @@
 
 <section class="view piped" id="vendors">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Vendors</h2><p>Vendors I work with, by technology.</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Vendors</h2><p>Choose a technology to see its vendors, or a vendor to see its technologies.</p></div>
   <div class="deck strip"></div>
   <div class="body">
-    <div class="map" id="map">
+    <div class="loom" id="loom">
       <svg aria-hidden="true"></svg>
-      <p>Technology</p><p>Vendor</p>
-      <div class="col" id="m-jobs" role="group" aria-label="Technologies"></div>
-      <div class="col" id="m-vendors" role="group" aria-label="Vendors"></div>
+      <div id="techs" role="group" aria-label="Technologies"></div>
+      <div id="names" role="group" aria-label="Vendors"></div>
     </div>
   </div>
 </section>
@@ -166,36 +166,31 @@
   <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Tools</h2><p>What I use to monitor, troubleshoot, test, automate and document networks.</p></div>
   <div class="deck strip"></div>
   <div class="body">
-    <div class="nodes n6">
-      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-mon"><i class="jack"></i><b class="t">Manage and monitor</b><span class="gp">11 tools</span></button></h3>
-        <div class="deep" id="t-mon"><p>Network management, infrastructure monitoring and security monitoring.</p><ul class="kit"><li><b>PRTG Network Monitor</b></li><li><b>Zabbix</b></li><li><b>SolarWinds</b></li><li><b>Grafana</b></li><li><b>Prometheus</b></li><li><b>FortiManager</b></li><li><b>FortiAnalyzer</b></li><li><b>Palo Alto Panorama</b></li><li><b>Cisco Catalyst Center</b></li><li><b>Aruba Central</b></li><li><b>F5 BIG-IQ</b></li></ul></div></article>
-      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ana"><i class="jack"></i><b class="t">Analyze and troubleshoot</b><span class="gp">11 tools</span></button></h3>
-        <div class="deep" id="t-ana"><p>Packet analysis, network diagnostics and connectivity testing.</p><ul class="kit"><li><b>Wireshark</b></li><li><b>tcpdump</b></li><li><b>Nmap</b></li><li><b>MTR</b></li><li><b>Traceroute</b></li><li><b>Ping</b></li><li><b>iPerf3</b></li><li><b>Netcat</b></li><li><b>OpenSSL</b></li><li><b>PuTTY</b></li><li><b>MobaXterm</b></li></ul></div></article>
-      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-sec"><i class="jack"></i><b class="t">Assess and test security</b><span class="gp">9 tools</span></button></h3>
-        <div class="deep" id="t-sec"><p>Vulnerability assessment, penetration testing and security validation.</p><ul class="kit"><li><b>Nessus</b></li><li><b>Qualys</b></li><li><b>Rapid7 InsightVM</b></li><li><b>Burp Suite</b></li><li><b>OWASP ZAP</b></li><li><b>Metasploit</b></li><li><b>Kali Linux</b></li><li><b>Nuclei</b></li><li><b>Nikto</b></li></ul></div></article>
-      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-aut"><i class="jack"></i><b class="t">Configure and automate</b><span class="gp">11 tools</span></button></h3>
-        <div class="deep" id="t-aut"><p>Network configuration, scripting, automation and infrastructure as code.</p><ul class="kit"><li><b>Python</b></li><li><b>Ansible</b></li><li><b>Terraform</b></li><li><b>Bash</b></li><li><b>PowerShell</b></li><li><b>JavaScript</b></li><li><b>Postman</b></li><li><b>REST API</b></li><li><b>Git</b></li><li><b>GitHub</b></li><li><b>Visual Studio Code</b></li></ul></div></article>
-      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ope"><i class="jack"></i><b class="t">Operate and access</b><span class="gp">10 tools</span></button></h3>
-        <div class="deep" id="t-ope"><p>Remote access, operating systems, virtualization and cloud platforms.</p><ul class="kit"><li><b>Linux</b></li><li><b>Windows Server</b></li><li><b>VMware vSphere</b></li><li><b>Hyper-V</b></li><li><b>AWS</b></li><li><b>Microsoft Azure</b></li><li><b>SSH</b></li><li><b>RDP</b></li><li><b>Docker</b></li><li><b>Kubernetes</b></li></ul></div></article>
-      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-doc"><i class="jack"></i><b class="t">Design and document</b><span class="gp">8 tools</span></button></h3>
-        <div class="deep" id="t-doc"><p>Network architecture, topology diagrams and technical documentation.</p><ul class="kit"><li><b>Microsoft Visio</b></li><li><b>draw.io</b></li><li><b>Lucidchart</b></li><li><b>Microsoft Excel</b></li><li><b>Microsoft Word</b></li><li><b>Microsoft PowerPoint</b></li><li><b>Confluence</b></li><li><b>Notion</b></li></ul></div></article>
+    <!-- To add a tool, add one <li>. The ports and the counts update themselves. -->
+    <div class="bay" id="bay">
+      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-mon"><i class="jack"></i><b class="t">Manage and monitor</b></button></h3>
+        <div class="slots" id="t-mon"><p>Network management, infrastructure monitoring and security monitoring.</p><ul><li><span>PRTG Network Monitor</span></li><li><span>Zabbix</span></li><li><span>SolarWinds</span></li><li><span>Grafana</span></li><li><span>Prometheus</span></li><li><span>FortiManager</span></li><li><span>FortiAnalyzer</span></li><li><span>Palo Alto Panorama</span></li><li><span>Cisco Catalyst Center</span></li><li><span>Aruba Central</span></li><li><span>F5 BIG-IQ</span></li></ul></div></article>
+      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ana"><i class="jack"></i><b class="t">Analyze and troubleshoot</b></button></h3>
+        <div class="slots" id="t-ana"><p>Packet analysis, network diagnostics and connectivity testing.</p><ul><li><span>Wireshark</span></li><li><span>tcpdump</span></li><li><span>Nmap</span></li><li><span>MTR</span></li><li><span>Traceroute</span></li><li><span>Ping</span></li><li><span>iPerf3</span></li><li><span>Netcat</span></li><li><span>OpenSSL</span></li><li><span>PuTTY</span></li><li><span>MobaXterm</span></li></ul></div></article>
+      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-sec"><i class="jack"></i><b class="t">Assess and test security</b></button></h3>
+        <div class="slots" id="t-sec"><p>Vulnerability assessment, penetration testing and security validation.</p><ul><li><span>Nessus</span></li><li><span>Qualys</span></li><li><span>Rapid7 InsightVM</span></li><li><span>Burp Suite</span></li><li><span>OWASP ZAP</span></li><li><span>Metasploit</span></li><li><span>Kali Linux</span></li><li><span>Nuclei</span></li><li><span>Nikto</span></li></ul></div></article>
+      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-aut"><i class="jack"></i><b class="t">Configure and automate</b></button></h3>
+        <div class="slots" id="t-aut"><p>Network configuration, scripting, automation and infrastructure as code.</p><ul><li><span>Python</span></li><li><span>Ansible</span></li><li><span>Terraform</span></li><li><span>Bash</span></li><li><span>PowerShell</span></li><li><span>JavaScript</span></li><li><span>Postman</span></li><li><span>REST API</span></li><li><span>Git</span></li><li><span>GitHub</span></li><li><span>Visual Studio Code</span></li></ul></div></article>
+      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ope"><i class="jack"></i><b class="t">Operate and access</b></button></h3>
+        <div class="slots" id="t-ope"><p>Remote access, operating systems, virtualization and cloud platforms.</p><ul><li><span>Linux</span></li><li><span>Windows Server</span></li><li><span>VMware vSphere</span></li><li><span>Hyper-V</span></li><li><span>AWS</span></li><li><span>Microsoft Azure</span></li><li><span>SSH</span></li><li><span>RDP</span></li><li><span>Docker</span></li><li><span>Kubernetes</span></li></ul></div></article>
+      <article class="blade"><h3 role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-doc"><i class="jack"></i><b class="t">Design and document</b></button></h3>
+        <div class="slots" id="t-doc"><p>Network architecture, topology diagrams and technical documentation.</p><ul><li><span>Microsoft Visio</span></li><li><span>draw.io</span></li><li><span>Lucidchart</span></li><li><span>Microsoft Excel</span></li><li><span>Microsoft Word</span></li><li><span>Microsoft PowerPoint</span></li><li><span>Confluence</span></li><li><span>Notion</span></li></ul></div></article>
     </div>
   </div>
 </section>
 
 <section class="view piped" id="certificates">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Certificates</h2><p>Professional credentials, with the year I earned each one.</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Certificates</h2><p>Choose one to see it up close.</p><div class="chips" id="c-from" role="group" aria-label="Issuer"></div></div>
   <div class="deck strip"></div>
   <div class="body">
-    <div class="nodes n3">
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="c-for"><i class="jack"></i><span class="yr">NSE 1 to NSE 5</span><b class="t">Fortinet</b><span class="deg">Cybersecurity, FortiOS and FortiSwitch</span><span class="gp">5 certificates, 2026</span></button></h3>
-        <div class="deep" id="c-for"><ul class="items crt"><li><b>NSE 5</b><span>FortiSwitch 7.6 Administrator</span><em>2026</em></li><li><b>NSE 4</b><span>FortiOS</span><em>2026</em></li><li><b>NSE 3</b><span>Certified in Cybersecurity</span><em>2026</em></li><li><b>NSE 2</b><span>Certified in Cybersecurity</span><em>2026</em></li><li><b>NSE 1</b><span>Certified in Cybersecurity</span><em>2026</em></li></ul></div></article>
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="c-rui"><i class="jack"></i><span class="yr">RSE and RCNA</span><b class="t">Ruijie Networks</b><span class="deg">Enterprise, routing, switching and WLAN</span><span class="gp">3 certificates, 2023 to 2024</span></button></h3>
-        <div class="deep" id="c-rui"><ul class="items crt"><li><b>RSE</b><span>Enterprise Product</span><em>2024</em></li><li><b>RCNA</b><span>Routing and Switching</span><em>2023</em></li><li><b>RCNA</b><span>WLAN</span><em>2023</em></li></ul></div></article>
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="c-bns"><i class="jack"></i><span class="yr">National</span><b class="t">BNSP</b><span class="deg">Indonesia’s professional certification authority</span><span class="gp">2 certificates, 2019 to 2020</span></button></h3>
-        <div class="deep" id="c-bns"><ul class="items crt"><li><b>BNSP</b><span>Network Administrator</span><em>2020</em></li><li><b>BNSP</b><span>Network Technician</span><em>2019</em></li></ul></div></article>
-    </div>
+    <noscript><p>The gallery needs JavaScript. I hold NSE 1 to NSE 5 from Fortinet, RSE and RCNA from Ruijie Networks, and two BNSP certificates.</p></noscript>
+    <ul class="wall" id="wall"></ul>
   </div>
 </section>
 
@@ -281,5 +276,6 @@
   <form id="cli-form"><label for="cli-in">sectio&gt;</label><input id="cli-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></form>
   <div class="cli-tips" id="cli-tips"></div>
 </dialog>
+<dialog id="viewer" aria-labelledby="v-name"></dialog>
 </body>
 </html>
