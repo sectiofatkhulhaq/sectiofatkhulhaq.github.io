@@ -1190,74 +1190,74 @@
     });
   });
 
-  /* ---------- Vendors: solutions wired to the platforms ---------- */
-  // Both lists are ordered to keep the cables from crossing. Only Fortinet and Cisco, which serve the same two solutions, share a crossing.
-  const jobs = ['Firewall and VPN', 'Switching and wireless', 'Load balancing', 'Web app firewall', 'CDN', 'Intrusion prevention', 'Endpoint and data', 'DDoS protection'];
-  const vendors = [
-    ['Check Point', [0], 'Firewalls'],
-    ['Palo Alto', [0], 'Firewalls, Panorama and GlobalProtect VPN'],
-    ['Fortinet', [0, 1], 'FortiGate, FortiSwitch, FortiAnalyzer and FortiAuthenticator'],
-    ['Cisco', [0, 1], 'Security devices, routers and switches'],
-    ['Aruba', [1], 'Switches and wireless'],
-    ['Ruijie', [1], 'Switches and wireless'],
-    ['Netgear', [1], 'Network devices'],
-    ['F5', [2, 3], 'BIG-IP load balancing and Advanced WAF'],
-    ['Imperva', [3, 4], 'WAF and Incapsula CDN'],
-    ['Akamai', [4], 'CDN'],
-    ['Trellix', [5], 'Intrusion prevention'],
-    ['Trend Micro', [5, 6], 'TippingPoint IPS and endpoint security'],
-    ['CrowdStrike', [6], 'Endpoint detection and response'],
-    ['Forcepoint', [6], 'Data loss prevention'],
-    ['NETSCOUT', [7], 'Arbor DDoS protection']
-  ];
+  /* ---------- Vendors: leading names for each technology ---------- */
+  // One line per technology: the name, then the vendors separated by commas.
+  const market = [
+    ['Switching, routing, wireless', 'Cisco, HPE Aruba, Fortinet, Huawei, Arista'],
+    ['Next-gen firewall (NGFW)', 'Palo Alto, Fortinet, Check Point, Cisco, HPE Juniper'],
+    ['Intrusion prevention (IPS)', 'Trend Micro, Palo Alto, Fortinet, Check Point, Cisco'],
+    ['Load balancer (ADC)', 'F5, NetScaler, A10 Networks'],
+    ['Web app firewall (WAF)', 'Imperva, F5, Akamai'],
+    ['Content delivery (CDN)', 'Akamai, Cloudflare, Amazon, Google, Fastly'],
+    ['Microsegmentation', 'Illumio, Akamai, Cisco'],
+    ['DDoS protection', 'NETSCOUT, Radware, Corero'],
+    ['VPN, ZTNA and SASE', 'Palo Alto, Fortinet, Zscaler, Netskope, Cato Networks'],
+    ['Network access (NAC)', 'Cisco, HPE Aruba, Forescout'],
+    ['Endpoint detection (EDR)', 'CrowdStrike, Trend Micro, Microsoft'],
+    ['Data loss prevention (DLP)', 'Forcepoint, Netskope, Zscaler'],
+    ['SIEM and SOAR', 'Splunk, Microsoft, Google'],
+    ['Privileged access (PAM)', 'BeyondTrust, CyberArk, Delinea'],
+    ['Identity and access (IAM)', 'Microsoft, Okta, Ping Identity']
+  ].map(([tech, names]) => [tech, names.split(', ')]);
+  // Used by the command line.
+  const vendors = [...new Set(market.flatMap((m) => m[1]))]
+    .map((n) => [n, [], market.filter((m) => m[1].includes(n)).map((m) => m[0]).join(', ')]);
   const map = $('#map');
   const mapSvg = map.querySelector('svg');
-  const trace = $('#trace');
-  const trace0 = [...trace.children].map((n) => n.textContent);
-  let sel = null;
-  const jb = jobs.map((t, i) => el('button', { type: 'button', 'data-plug': 'left', textContent: t, 'aria-pressed': 'false', on: () => choose('j', i) }));
-  const vb = vendors.map((v, i) => el('button', { type: 'button', textContent: v[0], 'aria-pressed': 'false', on: () => choose('v', i) }));
-  $('#m-jobs').append(...jb);
-  $('#m-vendors').append(...vb);
   const wires = [];
-  vendors.forEach((v, vi) => v[1].forEach((ji) => {
-    const g = svg('g', {}, svg('path', { class: 'case' }), svg('path', { class: 'core' }), svg('path', { class: 'flow' }), svg('rect', { width: 10, height: 10, rx: 2 }), svg('rect', { width: 10, height: 10, rx: 2 }));
-    mapSvg.append(g);
-    wires.push({ g, vi, ji });
-  }));
+  let tech = -1;
+  let vb = [];
+  const jb = market.map(([t], i) => el('button', { type: 'button', 'data-plug': 'left', textContent: t, 'aria-pressed': 'false', on: () => chooseTech(i) }));
+  $('#m-jobs').append(...jb);
   function drawMap() {
     const M = map.getBoundingClientRect();
     if (!M.width) return;
-    const spread = (w, key) => {
-      const same = wires.filter((x) => x[key] === w[key]);
-      return (same.indexOf(w) - (same.length - 1) / 2) * (key === 'ji' ? 12 : 15);
-    };
-    wires.forEach((w) => {
+    wires.forEach((w, n) => {
       const a = jb[w.ji].getBoundingClientRect();
-      const b = vb[w.vi].getBoundingClientRect();
-      const x1 = a.right - M.left, y1 = a.top + a.height / 2 - M.top + spread(w, 'ji');
-      const x2 = b.left - M.left, y2 = b.top + b.height / 2 - M.top + spread(w, 'vi');
+      const b = vb[n].getBoundingClientRect();
+      const gap = Math.min(7, (a.height - 10) / wires.length);
+      const x1 = a.right - M.left, y1 = a.top + a.height / 2 - M.top + (n - (wires.length - 1) / 2) * gap;
+      const x2 = b.left - M.left, y2 = b.top + b.height / 2 - M.top;
       const m = (x2 - x1) / 2;
       all('path', w.g).forEach((p) => p.setAttribute('d', `M${x1} ${y1}C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`));
-      [[x1, y1], [x2, y2]].forEach((p, i) => { const q = all('rect', w.g)[i]; q.setAttribute('x', p[0] - 5); q.setAttribute('y', p[1] - 5); });
+      [[x1, y1], [x2, y2]].forEach((p, i) => { const q = all('rect', w.g)[i]; q.setAttribute('x', p[0] - 4); q.setAttribute('y', p[1] - 4); });
     });
   }
-  function choose(kind, i) {
-    sel = kind && !(sel && sel[0] === kind && sel[1] === i) ? [kind, i] : null;
-    const hit = wires.filter((w) => sel && (kind === 'j' ? w.ji === i : w.vi === i));
-    map.classList.toggle('sel', !!sel);
-    wires.forEach((w) => w.g.classList.toggle('on', hit.includes(w)));
-    jb.forEach((b, n) => { b.classList.toggle('on', hit.some((w) => w.ji === n)); b.setAttribute('aria-pressed', String(!!sel && kind === 'j' && n === i)); });
-    vb.forEach((b, n) => { b.classList.toggle('on', hit.some((w) => w.vi === n)); b.setAttribute('aria-pressed', String(!!sel && kind === 'v' && n === i)); });
-    const text = !sel ? trace0 : kind === 'v' ? [vendors[i][0], vendors[i][2]] : [jobs[i], vendors.filter((v) => v[1].includes(i)).map((v) => v[0]).join(', ')];
-    [...trace.children].forEach((n, q) => { n.textContent = text[q]; });
-    $('#showall').hidden = !sel;
-    // The signal runs down the main pipe, through the solution, to the vendor.
-    const feeds = all('#vendors .spine .flow');
-    signal([...new Set(hit.map((w) => w.ji))].map((n) => feeds[n]).filter(Boolean), 0);
-    signal(hit.map((w) => w.g.querySelector('.flow')), 250);
+  function chooseTech(i) {
+    const first = tech < 0;
+    tech = i;
+    const list = market[i][1];
+    jb.forEach((b, n) => { b.classList.toggle('on', n === i); b.classList.remove('also'); b.setAttribute('aria-pressed', String(n === i)); });
+    vb = list.map((v, n) => el('button', { type: 'button', textContent: v, 'aria-pressed': 'false', on: () => chooseVendor(n) }));
+    $('#m-vendors').replaceChildren(...vb);
+    wires.length = 0;
+    wires.push(...list.map(() => ({ ji: i, g: svg('g', { class: 'on' }, svg('path', { class: 'case' }), svg('path', { class: 'core' }), svg('path', { class: 'flow' }), svg('rect', { width: 8, height: 8, rx: 2 }), svg('rect', { width: 8, height: 8, rx: 2 })) })));
+    mapSvg.replaceChildren(...wires.map((w) => w.g));
+    drawMap();
+    if (first || calmNow()) return;
+    wires.forEach((w, n) => grow(all('.case,.core', w.g), 420, n * 35));
+    fade(vb, true, 260, 120);
+    signal([all('#vendors .spine .flow')[i]].filter(Boolean), 0);
+    signal(wires.map((w) => w.g.querySelector('.flow')), 350);
   }
-  $('#showall').addEventListener('click', () => { choose(null); jb[0].focus({ preventScroll: true }); });
+  // Choosing a vendor outlines the other technologies it appears in.
+  function chooseVendor(n) {
+    const name = market[tech][1][n];
+    const on = vb[n].getAttribute('aria-pressed') === 'false';
+    vb.forEach((b, i) => b.setAttribute('aria-pressed', String(on && i === n)));
+    jb.forEach((b, i) => b.classList.toggle('also', on && i !== tech && market[i][1].includes(name)));
+  }
+  chooseTech(0);
   const mapRO = new ResizeObserver(drawMap);
   mapRO.observe(map);
 
@@ -1419,7 +1419,7 @@
     'show experience': ['Job history', () => jobRows.forEach((b) => { const t = [...b.children].map((x) => x.textContent); say(t[1] + '\n  ' + t[2] + ', ' + t[3]); })],
     'show interfaces': ['Sections of this site', () => names.forEach((n, i) => say(('port' + (i + 1)).padEnd(8) + n.padEnd(15) + 'up'))],
     'show education': ['Degrees', () => all('#education .sch').forEach((s) => say(s.querySelector('.yr').textContent.padEnd(17) + s.querySelector('.t').textContent + '\n' + ' '.repeat(17) + s.querySelector('.deg').textContent))],
-    'show tools': ['Management, analysis, scripting', () => all('#tools .node').forEach((s) => say(s.querySelector('.t').textContent + '\n  ' + all('li b', s).map((b) => b.textContent).join(', ')))],
+    'show tools': ['Tools by task', () => all('#tools .node').forEach((s) => say(s.querySelector('.t').textContent + '\n  ' + all('li b', s).map((b) => b.textContent).join(', ')))],
     'show vendors': ['Vendors and products', () => vendors.forEach((v) => say(v[0].padEnd(14) + v[2]))],
     'show certificates': ['Certificates', () => all('#certificates li').forEach((c) => say(c.querySelector('em').textContent + '  ' + c.querySelector('b').textContent + ' ' + c.querySelector('span').textContent))],
     'show contact': ['How to reach me', () => say(addr + '\nlinkedin.com/in/sectiofatkhul')],

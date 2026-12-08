@@ -149,13 +149,13 @@
 
 <section class="view piped" id="vendors">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Vendors</h2><p>Security and network platforms I work with, by solution.</p></div>
-  <div class="find deck" id="readout"><p id="trace" aria-live="polite"><b>8 solutions, 15 vendors</b><span>Select a solution or a vendor to trace the connection.</span></p><button type="button" id="showall" hidden>Show all</button></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Vendors</h2><p>Vendors I work with, by technology.</p></div>
+  <div class="deck strip"></div>
   <div class="body">
     <div class="map" id="map">
       <svg aria-hidden="true"></svg>
-      <p>Solution</p><p>Vendor</p>
-      <div class="col" id="m-jobs" role="group" aria-label="Solutions"></div>
+      <p>Technology</p><p>Vendor</p>
+      <div class="col" id="m-jobs" role="group" aria-label="Technologies"></div>
       <div class="col" id="m-vendors" role="group" aria-label="Vendors"></div>
     </div>
   </div>
@@ -163,18 +163,22 @@
 
 <section class="view piped" id="tools">
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Tools</h2><p>What I use to manage, analyze and document networks.</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Tools</h2><p>What I use to monitor, troubleshoot, test, automate and document networks.</p></div>
   <div class="deck strip"></div>
   <div class="body">
-    <div class="nodes n4">
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-man"><i class="jack"></i><b class="t">Manage and monitor</b><span class="deg">Panorama, FortiAnalyzer, FortiAuthenticator, SIEM</span></button></h3>
-        <div class="deep" id="t-man"><ul class="items "><li><b>Panorama</b>Central management for Palo Alto firewalls</li><li><b>FortiAnalyzer</b>Logs and reports for Fortinet devices</li><li><b>FortiAuthenticator</b>User identity and authentication</li><li><b>SIEM platforms</b>Security event monitoring</li></ul></div></article>
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ana"><i class="jack"></i><b class="t">Analyze and test</b><span class="deg">Wireshark, PuTTY, Packet Tracer, MATLAB</span></button></h3>
-        <div class="deep" id="t-ana"><ul class="items "><li><b>Wireshark</b>Packet capture and analysis</li><li><b>PuTTY</b>Remote access to devices</li><li><b>Cisco Packet Tracer</b>Network simulation</li><li><b>MATLAB</b>Signal analysis and modeling</li></ul></div></article>
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-scr"><i class="jack"></i><b class="t">Script</b><span class="deg">Python, Bash, JavaScript, C and C++</span></button></h3>
-        <div class="deep" id="t-scr"><ul class="items "><li><b>Python</b>General scripting, basic</li><li><b>Bash</b>Linux shell scripting, basic</li><li><b>JavaScript</b>Web scripting, basic</li><li><b>C and C++</b>Programming, basic</li></ul></div></article>
-      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-run"><i class="jack"></i><b class="t">Run and document</b><span class="deg">Linux, Windows, AWS, Azure, GitHub, Office</span></button></h3>
-        <div class="deep" id="t-run"><ul class="items "><li><b>Linux and Windows</b>System administration</li><li><b>AWS and Azure</b>Cloud networking, basic</li><li><b>GitHub and VS Code</b>Code and version control</li><li><b>Microsoft Office</b>Reports and presentations</li></ul></div></article>
+    <div class="nodes n6">
+      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-mon"><i class="jack"></i><b class="t">Manage and monitor</b><span class="gp">11 tools</span></button></h3>
+        <div class="deep" id="t-mon"><p>Network management, infrastructure monitoring and security monitoring.</p><ul class="kit"><li><b>PRTG Network Monitor</b></li><li><b>Zabbix</b></li><li><b>SolarWinds</b></li><li><b>Grafana</b></li><li><b>Prometheus</b></li><li><b>FortiManager</b></li><li><b>FortiAnalyzer</b></li><li><b>Palo Alto Panorama</b></li><li><b>Cisco Catalyst Center</b></li><li><b>Aruba Central</b></li><li><b>F5 BIG-IQ</b></li></ul></div></article>
+      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ana"><i class="jack"></i><b class="t">Analyze and troubleshoot</b><span class="gp">11 tools</span></button></h3>
+        <div class="deep" id="t-ana"><p>Packet analysis, network diagnostics and connectivity testing.</p><ul class="kit"><li><b>Wireshark</b></li><li><b>tcpdump</b></li><li><b>Nmap</b></li><li><b>MTR</b></li><li><b>Traceroute</b></li><li><b>Ping</b></li><li><b>iPerf3</b></li><li><b>Netcat</b></li><li><b>OpenSSL</b></li><li><b>PuTTY</b></li><li><b>MobaXterm</b></li></ul></div></article>
+      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-sec"><i class="jack"></i><b class="t">Assess and test security</b><span class="gp">9 tools</span></button></h3>
+        <div class="deep" id="t-sec"><p>Vulnerability assessment, penetration testing and security validation.</p><ul class="kit"><li><b>Nessus</b></li><li><b>Qualys</b></li><li><b>Rapid7 InsightVM</b></li><li><b>Burp Suite</b></li><li><b>OWASP ZAP</b></li><li><b>Metasploit</b></li><li><b>Kali Linux</b></li><li><b>Nuclei</b></li><li><b>Nikto</b></li></ul></div></article>
+      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-aut"><i class="jack"></i><b class="t">Configure and automate</b><span class="gp">11 tools</span></button></h3>
+        <div class="deep" id="t-aut"><p>Network configuration, scripting, automation and infrastructure as code.</p><ul class="kit"><li><b>Python</b></li><li><b>Ansible</b></li><li><b>Terraform</b></li><li><b>Bash</b></li><li><b>PowerShell</b></li><li><b>JavaScript</b></li><li><b>Postman</b></li><li><b>REST API</b></li><li><b>Git</b></li><li><b>GitHub</b></li><li><b>Visual Studio Code</b></li></ul></div></article>
+      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ope"><i class="jack"></i><b class="t">Operate and access</b><span class="gp">10 tools</span></button></h3>
+        <div class="deep" id="t-ope"><p>Remote access, operating systems, virtualization and cloud platforms.</p><ul class="kit"><li><b>Linux</b></li><li><b>Windows Server</b></li><li><b>VMware vSphere</b></li><li><b>Hyper-V</b></li><li><b>AWS</b></li><li><b>Microsoft Azure</b></li><li><b>SSH</b></li><li><b>RDP</b></li><li><b>Docker</b></li><li><b>Kubernetes</b></li></ul></div></article>
+      <article class="node"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-doc"><i class="jack"></i><b class="t">Design and document</b><span class="gp">8 tools</span></button></h3>
+        <div class="deep" id="t-doc"><p>Network architecture, topology diagrams and technical documentation.</p><ul class="kit"><li><b>Microsoft Visio</b></li><li><b>draw.io</b></li><li><b>Lucidchart</b></li><li><b>Microsoft Excel</b></li><li><b>Microsoft Word</b></li><li><b>Microsoft PowerPoint</b></li><li><b>Confluence</b></li><li><b>Notion</b></li></ul></div></article>
     </div>
   </div>
 </section>

@@ -3,6 +3,14 @@
 (function () {
   'use strict';
   const D = {
+    // Vendors page
+    'Vendors I work with, by technology.': 'Vendor yang saya pegang, menurut teknologi.',
+    'Technologies': 'Teknologi',
+    'VPN, ZTNA and SASE': 'VPN, ZTNA, dan SASE',
+    'SIEM and SOAR': 'SIEM dan SOAR',
+    'Network access (NAC)': 'Akses jaringan (NAC)',
+    'Privileged access (PAM)': 'Akses istimewa (PAM)',
+    'Identity and access (IAM)': 'Identitas dan akses (IAM)',
     // Bar and home
     'Projects': 'Proyek', 'Experience': 'Pengalaman', 'Education': 'Pendidikan', 'Vendors': 'Vendor', 'Tools': 'Tools', 'Certificates': 'Sertifikat', 'Contact': 'Kontak',
     'Pause motion': 'Hentikan gerakan', 'Play motion': 'Jalankan gerakan', 'Command line': 'Terminal', 'Dark mode': 'Mode gelap', 'Light mode': 'Mode terang',
@@ -82,9 +90,19 @@
     'FortiGate, FortiSwitch, FortiAnalyzer and FortiAuthenticator': 'FortiGate, FortiSwitch, FortiAnalyzer, dan FortiAuthenticator', 'Security devices, routers and switches': 'Perangkat keamanan, router, dan switch', 'Switches and wireless': 'Switch dan wireless', 'Network devices': 'Perangkat jaringan',
     'BIG-IP load balancing and Advanced WAF': 'Load balancing BIG-IP dan Advanced WAF', 'WAF and Incapsula CDN': 'WAF dan CDN Incapsula', 'TippingPoint IPS and endpoint security': 'IPS TippingPoint dan keamanan endpoint', 'Endpoint detection and response': 'Endpoint detection and response', 'Data loss prevention': 'Pencegahan kebocoran data', 'Arbor DDoS protection': 'Proteksi DDoS Arbor',
     // Tools
-    'What I use to manage, analyze and document networks.': 'Yang saya pakai untuk mengelola, menganalisis, dan mendokumentasikan jaringan.', 'Manage and monitor': 'Kelola dan pantau', 'Central management for Palo Alto firewalls': 'Pengelolaan terpusat firewall Palo Alto', 'Logs and reports for Fortinet devices': 'Log dan laporan perangkat Fortinet', 'User identity and authentication': 'Identitas dan autentikasi pengguna', 'SIEM platforms': 'Platform SIEM', 'Security event monitoring': 'Pemantauan kejadian keamanan',
-    'Analyze and test': 'Analisis dan uji', 'Packet capture and analysis': 'Penangkapan dan analisis paket', 'Remote access to devices': 'Akses jarak jauh ke perangkat', 'Network simulation': 'Simulasi jaringan', 'Signal analysis and modeling': 'Analisis dan pemodelan sinyal', 'Script': 'Skrip', 'Python, Bash, JavaScript, C and C++': 'Python, Bash, JavaScript, C dan C++', 'C and C++': 'C dan C++',
-    'General scripting, basic': 'Skrip umum, dasar', 'Linux shell scripting, basic': 'Skrip shell Linux, dasar', 'Web scripting, basic': 'Skrip web, dasar', 'Programming, basic': 'Pemrograman, dasar', 'Run and document': 'Jalankan dan dokumentasikan', 'Linux and Windows': 'Linux dan Windows', 'System administration': 'Administrasi sistem', 'AWS and Azure': 'AWS dan Azure', 'Cloud networking, basic': 'Jaringan cloud, dasar', 'GitHub and VS Code': 'GitHub dan VS Code', 'Code and version control': 'Kode dan kontrol versi', 'Reports and presentations': 'Laporan dan presentasi',
+    'What I use to monitor, troubleshoot, test, automate and document networks.': 'Yang saya pakai untuk memantau, troubleshoot, menguji, mengotomasi, dan mendokumentasikan jaringan.',
+    'Manage and monitor': 'Kelola dan pantau',
+    'Network management, infrastructure monitoring and security monitoring.': 'Pengelolaan jaringan, pemantauan infrastruktur, dan pemantauan keamanan.',
+    'Analyze and troubleshoot': 'Analisis dan troubleshoot',
+    'Packet analysis, network diagnostics and connectivity testing.': 'Analisis paket, diagnosis jaringan, dan uji konektivitas.',
+    'Assess and test security': 'Uji keamanan',
+    'Vulnerability assessment, penetration testing and security validation.': 'Pemeriksaan kerentanan, penetration testing, dan validasi keamanan.',
+    'Configure and automate': 'Konfigurasi dan otomasi',
+    'Network configuration, scripting, automation and infrastructure as code.': 'Konfigurasi jaringan, skrip, otomasi, dan infrastructure as code.',
+    'Operate and access': 'Operasikan dan akses',
+    'Remote access, operating systems, virtualization and cloud platforms.': 'Akses jarak jauh, sistem operasi, virtualisasi, dan platform cloud.',
+    'Design and document': 'Desain dan dokumentasi',
+    'Network architecture, topology diagrams and technical documentation.': 'Arsitektur jaringan, diagram topologi, dan dokumentasi teknis.',
     // Certificates
     'Professional credentials, with the year I earned each one.': 'Sertifikasi profesional beserta tahun perolehannya.', 'NSE 1 to NSE 5': 'NSE 1 sampai NSE 5', 'Cybersecurity, FortiOS and FortiSwitch': 'Keamanan siber, FortiOS, dan FortiSwitch', '5 certificates, 2026': '5 sertifikat, 2026', 'RSE and RCNA': 'RSE dan RCNA', 'Enterprise, routing, switching and WLAN': 'Enterprise, routing, switching, dan WLAN', '3 certificates, 2023 to 2024': '3 sertifikat, 2023 sampai 2024', 'National': 'Nasional', 'Indonesia’s professional certification authority': 'Badan Nasional Sertifikasi Profesi', '2 certificates, 2019 to 2020': '2 sertifikat, 2019 sampai 2020',
     // Contact
