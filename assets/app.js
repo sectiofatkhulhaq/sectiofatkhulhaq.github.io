@@ -885,7 +885,7 @@
   function listProjects() {
     const q = want.q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = projects.filter((p) => {
-      const text = [p.year, p.title, p.sector, p.type, p.about, p.tech, ...p.solution, ...p.work].join(' ').toLowerCase();
+      const text = [p.year, p.title, p.sector, p.type, p.about, p.tech, ...p.solution, ...p.work, ...(p.steps || []).flat(), p.result || ''].map((x) => x + ' ' + inIndonesian(String(x))).join(' ').toLowerCase();
       return (!want.sector || p.sector === want.sector) && (!want.solution || p.solution.includes(want.solution)) && q.every((w) => text.includes(w));
     }).sort((a, b) => lastYear(b).localeCompare(lastYear(a)));
     const show = want.all ? hit : hit.slice(0, PAGE);
@@ -948,6 +948,7 @@
     if (v.id === 'vendors') drawMap();
   }
   function laySpine(v) {
+    if (!v) return;
     const V = v.getBoundingClientRect();
     if (!V.width) return;
     if (v.id === 'experience' && innerWidth > 900) { layStairs(); return; }
@@ -1026,6 +1027,26 @@
   all('.piped').forEach((v) => [v, ...all(':scope > .top, :scope > .deck, :scope > .body', v)].forEach((n) => spineRO.observe(n)));
   const yearRO = new ResizeObserver((es) => { if (busy) late = true; else es.forEach((e) => wireYear(e.target)); });
   const jobRO = new ResizeObserver((es) => { if (busy) late = true; else es.forEach((e) => wireYear(e.target)); });
+  // A case study: the steps sit on one cable, and the chosen step lights it up to that point.
+  function story(p, id, part) {
+    const list = el('ol', { cls: 'beats', 'aria-label': 'Steps of this project' });
+    const pick = (i) => {
+      list.style.setProperty('--at', i / p.steps.length);
+      [...list.children].forEach((li, n) => {
+        li.classList.toggle('on', n === i);
+        li.classList.toggle('past', n < i);
+        li.firstChild.setAttribute('aria-expanded', String(n === i));
+      });
+    };
+    list.style.setProperty('--n', p.steps.length);
+    list.append(...p.steps.map(([t, d], i) => el('li', {}, el('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': id + '-' + i, textContent: t, on: () => pick(i) }), el('p', { id: id + '-' + i, textContent: d }))));
+    pick(0);
+    return el('div', { cls: 'pmore story', id, hidden: !openRows.has(p) }, el('p', { cls: 'lead', textContent: p.about }), list,
+      el('div', { cls: 'res' }, part('Result', el('p', { textContent: p.result }))),
+      part('Solution', el('p', { textContent: p.solution.join(', ') })),
+      ...(p.tech ? [part('Technology', el('p', { textContent: p.tech }))] : []),
+      ...(String(p.year).length > 4 ? [part('Period', el('p', { textContent: p.year }))] : []));
+  }
   function projectRow(p) {
     const id = 'prj-' + projects.indexOf(p);
     const part = (h, ...body) => el('div', {}, el('h4', { role: 'heading', 'aria-level': '3', textContent: h }), ...body);
@@ -1034,13 +1055,13 @@
       part('Solution', el('p', { textContent: p.solution.join(', ') }),
         ...(p.tech ? [el('h4', { role: 'heading', 'aria-level': '3', textContent: 'Technology' }), el('p', { textContent: p.tech })] : []),
         ...(String(p.year).length > 4 ? [el('h4', { role: 'heading', 'aria-level': '3', textContent: 'Period' }), el('p', { textContent: p.year })] : []))];
-    const pane = el('div', { cls: 'pmore', id, hidden: !openRows.has(p) }, ...facts);
+    const pane = p.steps ? story(p, id, part) : el('div', { cls: 'pmore', id, hidden: !openRows.has(p) }, ...facts);
     const row = el('button', { type: 'button', cls: 'prow', 'aria-expanded': String(openRows.has(p)), 'aria-controls': id, on: () => {
       const open = !openRows.has(p);
       openRows.clear();
       if (open) openRows.add(p);
       toggleRow(row, open);
-    } }, el('i', { cls: 'jack' }), el('b', { textContent: p.title }), el('span', { textContent: p.sector }), el('span', { textContent: p.type }),
+    } }, el('i', { cls: 'jack' }), el('b', {}, el('span', { cls: 'pt', textContent: p.title }), ...(p.steps ? [' ', el('em', { textContent: 'Case study' })] : [])), el('span', { textContent: p.sector }), el('span', { textContent: p.type }),
     svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: 'M5 9l7 7 7-7' })));
     return el('li', {}, row, pane);
   }
@@ -1467,6 +1488,17 @@
 
   addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (cli.open) cli.close(); else openCli(); }
+  });
+
+  // Names change length in another language, so everything that was measured is measured again.
+  addEventListener('langchange', () => {
+    if (busy) busy();
+    layCables();
+    N.same = '';
+    buildNet();
+    placeMark(true);
+    if (shown) { const v = document.getElementById(shown); laySpine(v); all('.year', v).forEach(wireYear); drawMap(); }
+    if (!calmNow()) $('main').animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   });
 
   // The bar is clear at the top of a page and turns to frosted glass once content slides under it.

@@ -24,6 +24,7 @@
 <script src="assets/theme.js"></script>
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/projects.js" defer></script>
+<script src="assets/lang.js" defer></script>
 <script src="assets/app.js" defer></script>
 <script src="assets/lab.js" defer></script>
 </head>
@@ -44,6 +45,7 @@
   <p class="tally" id="tally" hidden><span id="tally-t"></span> <button type="button" class="motion" hidden>Pause motion</button></p>
   <div class="acts">
     <button id="cli-open" type="button" hidden>Command line <kbd>Ctrl K</kbd></button>
+    <button id="lang" type="button" hidden><b lang="en">EN</b><b lang="id">ID</b></button>
     <button id="theme" type="button" hidden>Dark mode</button>
   </div>
 </header>
@@ -74,7 +76,7 @@
 <section class="view piped" id="projects">
   <svg class="spine" aria-hidden="true"></svg>
   <div class="top plainhead">
-    <h2 tabindex="-1" role="heading" aria-level="1">Projects</h2><p>Security solutions delivered for banking, government and healthcare.</p></div>
+    <h2 tabindex="-1" role="heading" aria-level="1">Projects</h2><p>Network and security projects across banking, government, healthcare and education.</p></div>
   <noscript><p class="body">The project list needs JavaScript. My experience is summarised below.</p></noscript>
   <form class="find deck" id="find" hidden>
     <div class="q"><label for="q">Search projects</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" type="search" placeholder="Search projects" autocomplete="off" maxlength="60"></div>
