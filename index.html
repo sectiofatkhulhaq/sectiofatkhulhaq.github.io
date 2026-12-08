@@ -56,7 +56,6 @@
     <p class="role">Senior network security engineer</p>
     <p class="sum lead">I implement, manage and advise on network security for organizations that cannot afford downtime or a breach.</p>
     <p class="sum">My experience comes from large, demanding environments, including national banking and government. I can help you find the right solution, put it into production and keep it running.</p>
-    <p class="start"><a class="cta" id="follow" href="#path">Follow a request through the network</a></p>
   </div>
   <div class="photo"><div class="who"><img class="formal" src="assets/sectio.webp" width="704" height="916" alt="Portrait of Sectio in a dark suit and tie"></div></div>
   <svg id="cables" aria-hidden="true"></svg>
@@ -72,25 +71,16 @@
   </nav>
 </section>
 
-<section id="path" aria-labelledby="path-h">
-  <div class="scene-open"><h2 id="path-h" tabindex="-1">One request, five layers</h2><p>Behind a bank or a government service, a request passes layers like these in milliseconds. Scroll to travel with it. Pink is hostile, aqua is a real visitor.</p></div>
-  <article class="hop"><div><h3>DDoS protection</h3><p>Floods of fake traffic try to fill the line until real visitors cannot get in. This layer drops the flood and keeps the line open.</p><p class="mine"><b>What I work with</b>NETSCOUT Arbor, operated as part of 24/7 monitoring for banking clients.</p></div></article>
-  <article class="hop"><div><h3>Firewall</h3><p>Only the services that are meant to be public stay reachable. Everything else is denied and logged.</p><p class="mine"><b>What I work with</b>Palo Alto, Fortinet and Check Point. Design, migration, rule tuning and upgrades.</p></div></article>
-  <article class="hop"><div><h3>Intrusion prevention</h3><p>Some attacks hide inside traffic that is allowed. This layer recognises known exploits and cuts them off.</p><p class="mine"><b>What I work with</b>TippingPoint and Trellix. Signature tuning and incident analysis.</p></div></article>
-  <article class="hop"><div><h3>Web application firewall</h3><p>It reads every web request the way the application would, and stops the ones that carry an attack such as SQL injection.</p><p class="mine"><b>What I work with</b>F5 Advanced WAF and Imperva. Implementation, policy tuning and reports.</p></div></article>
-  <article class="hop"><div><h3>Load balancer</h3><p>Clean requests are shared across healthy servers. If one fails, visitors never notice.</p><p class="mine"><b>What I work with</b>F5 BIG-IP. Load balancing was part of my managed service work for a national bank.</p></div></article>
-  <div class="scene-end"><h2>Only real visitors are left</h2><p>I implement, manage and advise on every one of these layers.</p><p class="start"><a class="cta" href="#projects">See my projects</a><a class="cta two" href="#lab">Try it in the lab</a><a class="cta two" href="#contact">Contact me</a></p></div>
-</section>
-
 <section class="view piped" id="projects">
   <svg class="spine" aria-hidden="true"></svg>
   <div class="top plainhead">
     <h2 tabindex="-1" role="heading" aria-level="1">Projects</h2><p>Security solutions delivered for banking, government and healthcare.</p></div>
   <noscript><p class="body">The project list needs JavaScript. My experience is summarised below.</p></noscript>
   <form class="find deck" id="find" hidden>
-    <div class="q"><label for="q">Search projects</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" type="search" autocomplete="off" maxlength="60"></div>
-    <div class="chips" id="f-sector" role="group" aria-label="Filter by sector"></div>
-    <div class="chips" id="f-solution" role="group" aria-label="Filter by solution"></div>
+    <div class="q"><label for="q">Search projects</label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" type="search" placeholder="Search projects" autocomplete="off" maxlength="60"></div>
+    <button type="button" id="sift" aria-expanded="false" aria-controls="filters">Filter</button>
+    <div id="filters"><div class="chips" id="f-sector" role="group" aria-label="Filter by sector"></div>
+    <div class="chips" id="f-solution" role="group" aria-label="Filter by solution"></div></div>
   </form>
   <div class="body">
     <div class="cols"><p class="found" id="found" aria-live="polite"></p><span>Sector</span><span>Type of work</span></div>
@@ -139,22 +129,19 @@
 <section class="view piped" id="education">
   <svg class="spine" aria-hidden="true"></svg>
   <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Education</h2><p>Telecommunication engineering and computer systems.</p></div>
-  <div class="find deck solo" id="subjects"><div class="chips" role="group" aria-label="Highlight courses by subject"><span>Courses</span><button type="button" data-t="" aria-pressed="true">All</button><button type="button" data-t="net" aria-pressed="false">Networks and security</button><button type="button" data-t="tele" aria-pressed="false">Telecommunication</button><button type="button" data-t="comp" aria-pressed="false">Computing</button></div></div>
+  <div class="deck strip"></div>
   <div class="body">
-    <div class="schools">
-      <article class="school" data-plug="top"><i class="jack"></i><p class="yr">2020 to 2021</p><h3 role="heading" aria-level="2">Universitas Gunadarma</h3><p class="deg">Bachelor’s in Computer Systems</p>
-        <p class="stat"><span>Three semesters</span><span>GPA <b>3.93</b> of 4.00</span></p>
-        <ul aria-label="Relevant courses"><li data-t="net">Computer Networks</li><li data-t="comp">Operating Systems</li><li data-t="comp">Programming</li><li data-t="comp">Data Structures</li><li data-t="comp">Discrete Mathematics</li></ul></article>
-      <article class="school" data-plug="top"><i class="jack"></i><p class="yr">2020 to 2023</p><h3 role="heading" aria-level="2">Politeknik Negeri Jakarta</h3><p class="deg">Diploma in Telecommunication Engineering</p>
-        <p class="stat"><span>Completed</span><span>GPA <b>3.48</b> of 4.00</span></p>
-        <ul aria-label="Relevant courses"><li data-t="net tele">Telecommunication Networks</li><li data-t="tele">Digital Communication Systems</li><li data-t="tele">Signals and Systems</li><li data-t="tele">Antennas and Wave Propagation</li><li data-t="tele">Digital Signal Processing</li></ul></article>
-      <article class="school" data-plug="top"><i class="jack"></i><p class="yr">2025 to present</p><h3 role="heading" aria-level="2">Universitas Bina Nusantara</h3><p class="deg">Bachelor’s in Computer Systems</p>
-        <p class="stat"><span>In progress</span></p>
-        <ul aria-label="Relevant courses"><li data-t="net">Computer Networks</li><li data-t="net">Cybersecurity Fundamentals</li><li data-t="comp">Operating Systems</li><li data-t="comp">Programming</li><li data-t="comp">Data Structures</li></ul></article>
+    <div class="nodes n4">
+      <article class="node sch"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-gun"><i class="jack"></i><span class="yr">2020 to 2021</span><b class="t">Universitas Gunadarma</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">GPA 3.93 of 4.00</span></button></h3>
+        <div class="deep" id="s-gun"><p>Three semesters. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li><li>Discrete Mathematics</li></ul></div></article>
+      <article class="node sch"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-pnj"><i class="jack"></i><span class="yr">2020 to 2023</span><b class="t">Politeknik Negeri Jakarta</b><span class="deg">Diploma in Telecommunication Engineering</span><span class="gp">GPA 3.48 of 4.00</span></button></h3>
+        <div class="deep" id="s-pnj"><p>Completed. Relevant courses:</p><ul class="items plain"><li>Telecommunication Networks</li><li>Digital Communication Systems</li><li>Signals and Systems</li><li>Antennas and Wave Propagation</li><li>Digital Signal Processing</li></ul></div></article>
+      <article class="node sch"><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-bin"><i class="jack"></i><span class="yr">2025 to present</span><b class="t">Universitas Bina Nusantara</b><span class="deg">Bachelor’s in Computer Systems</span><span class="gp">In progress</span></button></h3>
+        <div class="deep" id="s-bin"><p>In progress. Relevant courses:</p><ul class="items plain"><li>Computer Networks</li><li>Cybersecurity Fundamentals</li><li>Operating Systems</li><li>Programming</li><li>Data Structures</li></ul></div></article>
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="s-own"><i class="jack"></i><span class="yr">2022 to 2023</span><b class="t">Student projects</b><span class="deg">Devices I built while studying</span><span class="gp">5 projects</span></button></h3>
+        <div class="deep" id="s-own"><ul class="items "><li><b>Sign language interpreter</b>for ordering food, 2023</li><li><b>Fire detector</b>on Arduino, 2022</li><li><b>Smart gate</b>controlled by phone, 2022</li><li><b>Attendance device</b>over GSM, 2022</li><li><b>Plant watering</b>with IoT sensors, 2022</li></ul></div></article>
     </div>
-    <div class="built"><h3 role="heading" aria-level="2">Built as a student</h3>
-      <ul><li><b>Sign language interpreter</b>for ordering food, 2023</li><li><b>Fire detector</b>on Arduino, 2022</li><li><b>Smart gate</b>controlled by phone, 2022</li><li><b>Attendance device</b>over GSM, 2022</li><li><b>Plant watering</b>with IoT sensors, 2022</li></ul>
-      <p><b>Languages</b> Indonesian (native) and English (intermediate)</p></div>
+    <p class="note">Languages: Indonesian (native) and English (intermediate).</p>
   </div>
 </section>
 
@@ -175,33 +162,34 @@
 <section class="view piped" id="tools">
   <svg class="spine" aria-hidden="true"></svg>
   <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Tools</h2><p>What I use to manage, analyze and document networks.</p></div>
-  <div class="find deck solo" id="toolset"><div class="chips" role="group" aria-label="Highlight a group of tools"><span>Group</span><button type="button" data-t="" aria-pressed="true">All</button><button type="button" data-t="manage" aria-pressed="false">Manage and monitor</button><button type="button" data-t="test" aria-pressed="false">Analyze and test</button><button type="button" data-t="script" aria-pressed="false">Script</button><button type="button" data-t="run" aria-pressed="false">Run and document</button></div></div>
+  <div class="deck strip"></div>
   <div class="body">
-    <section class="shelf" data-plug="left" data-t="manage"><h3 role="heading" aria-level="2">Manage and monitor</h3><ul><li><b>Panorama</b>Central management for Palo Alto firewalls</li><li><b>FortiAnalyzer</b>Logs and reports for Fortinet devices</li><li><b>FortiAuthenticator</b>User identity and authentication</li><li><b>SIEM platforms</b>Security event monitoring</li></ul></section>
-    <section class="shelf" data-plug="left" data-t="test"><h3 role="heading" aria-level="2">Analyze and test</h3><ul><li><b>Wireshark</b>Packet capture and analysis</li><li><b>PuTTY</b>Remote access to devices</li><li><b>Cisco Packet Tracer</b>Network simulation</li><li><b>MATLAB</b>Signal analysis and modeling</li></ul></section>
-    <section class="shelf" data-plug="left" data-t="script"><h3 role="heading" aria-level="2">Script</h3><ul><li><b>Python</b>General scripting, basic</li><li><b>Bash</b>Linux shell scripting, basic</li><li><b>JavaScript</b>Web scripting, basic</li><li><b>C and C++</b>Programming, basic</li></ul></section>
-    <section class="shelf" data-plug="left" data-t="run"><h3 role="heading" aria-level="2">Run and document</h3><ul><li><b>Linux and Windows</b>System administration</li><li><b>AWS and Azure</b>Cloud networking, basic</li><li><b>GitHub and VS Code</b>Code and version control</li><li><b>Microsoft Office</b>Reports and presentations</li></ul></section>
+    <div class="nodes n4">
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-man"><i class="jack"></i><b class="t">Manage and monitor</b><span class="deg">Panorama, FortiAnalyzer, FortiAuthenticator, SIEM</span></button></h3>
+        <div class="deep" id="t-man"><ul class="items "><li><b>Panorama</b>Central management for Palo Alto firewalls</li><li><b>FortiAnalyzer</b>Logs and reports for Fortinet devices</li><li><b>FortiAuthenticator</b>User identity and authentication</li><li><b>SIEM platforms</b>Security event monitoring</li></ul></div></article>
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-ana"><i class="jack"></i><b class="t">Analyze and test</b><span class="deg">Wireshark, PuTTY, Packet Tracer, MATLAB</span></button></h3>
+        <div class="deep" id="t-ana"><ul class="items "><li><b>Wireshark</b>Packet capture and analysis</li><li><b>PuTTY</b>Remote access to devices</li><li><b>Cisco Packet Tracer</b>Network simulation</li><li><b>MATLAB</b>Signal analysis and modeling</li></ul></div></article>
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-scr"><i class="jack"></i><b class="t">Script</b><span class="deg">Python, Bash, JavaScript, C and C++</span></button></h3>
+        <div class="deep" id="t-scr"><ul class="items "><li><b>Python</b>General scripting, basic</li><li><b>Bash</b>Linux shell scripting, basic</li><li><b>JavaScript</b>Web scripting, basic</li><li><b>C and C++</b>Programming, basic</li></ul></div></article>
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="t-run"><i class="jack"></i><b class="t">Run and document</b><span class="deg">Linux, Windows, AWS, Azure, GitHub, Office</span></button></h3>
+        <div class="deep" id="t-run"><ul class="items "><li><b>Linux and Windows</b>System administration</li><li><b>AWS and Azure</b>Cloud networking, basic</li><li><b>GitHub and VS Code</b>Code and version control</li><li><b>Microsoft Office</b>Reports and presentations</li></ul></div></article>
+    </div>
   </div>
 </section>
 
 <section class="view piped" id="certificates">
   <svg class="spine" aria-hidden="true"></svg>
   <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Certificates</h2><p>Professional credentials, with the year I earned each one.</p></div>
-  <div class="find deck solo" id="issuers"><div class="chips" role="group" aria-label="Highlight certificates by issuer"><span>Issuer</span><button type="button" data-t="" aria-pressed="true">All</button><button type="button" data-t="f" aria-pressed="false">Fortinet</button><button type="button" data-t="r" aria-pressed="false">Ruijie Networks</button><button type="button" data-t="b" aria-pressed="false">BNSP</button></div></div>
+  <div class="deck strip"></div>
   <div class="body">
-    <div class="certs">
-      <article class="cert" data-plug="top" data-t="f"><i class="jack"></i><b>NSE 5</b><h3 role="heading" aria-level="2">FortiSwitch 7.6 Administrator</h3><p>Fortinet</p><p class="cy">2026</p></article>
-      <article class="cert" data-plug="top" data-t="f"><i class="jack"></i><b>NSE 4</b><h3 role="heading" aria-level="2">FortiOS</h3><p>Fortinet</p><p class="cy">2026</p></article>
-      <article class="cert" data-plug="top" data-t="f"><i class="jack"></i><b>NSE 3</b><h3 role="heading" aria-level="2">Certified in Cybersecurity</h3><p>Fortinet</p><p class="cy">2026</p></article>
-      <article class="cert" data-plug="top" data-t="f"><i class="jack"></i><b>NSE 2</b><h3 role="heading" aria-level="2">Certified in Cybersecurity</h3><p>Fortinet</p><p class="cy">2026</p></article>
-      <article class="cert" data-plug="top" data-t="f"><i class="jack"></i><b>NSE 1</b><h3 role="heading" aria-level="2">Certified in Cybersecurity</h3><p>Fortinet</p><p class="cy">2026</p></article>
-      <article class="cert" data-plug="top" data-t="r"><i class="jack"></i><b>RSE</b><h3 role="heading" aria-level="2">Enterprise Product</h3><p>Ruijie Networks</p><p class="cy">2024</p></article>
-      <article class="cert" data-plug="top" data-t="r"><i class="jack"></i><b>RCNA</b><h3 role="heading" aria-level="2">Routing and Switching</h3><p>Ruijie Networks</p><p class="cy">2023</p></article>
-      <article class="cert" data-plug="top" data-t="r"><i class="jack"></i><b>RCNA</b><h3 role="heading" aria-level="2">WLAN</h3><p>Ruijie Networks</p><p class="cy">2023</p></article>
-      <article class="cert" data-plug="top" data-t="b"><i class="jack"></i><b>BNSP</b><h3 role="heading" aria-level="2">Network Administrator</h3><p>National certification</p><p class="cy">2020</p></article>
-      <article class="cert" data-plug="top" data-t="b"><i class="jack"></i><b>BNSP</b><h3 role="heading" aria-level="2">Network Technician</h3><p>National certification</p><p class="cy">2019</p></article>
+    <div class="nodes n3">
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="c-for"><i class="jack"></i><span class="yr">NSE 1 to NSE 5</span><b class="t">Fortinet</b><span class="deg">Cybersecurity, FortiOS and FortiSwitch</span><span class="gp">5 certificates, 2026</span></button></h3>
+        <div class="deep" id="c-for"><ul class="items crt"><li><b>NSE 5</b><span>FortiSwitch 7.6 Administrator</span><em>2026</em></li><li><b>NSE 4</b><span>FortiOS</span><em>2026</em></li><li><b>NSE 3</b><span>Certified in Cybersecurity</span><em>2026</em></li><li><b>NSE 2</b><span>Certified in Cybersecurity</span><em>2026</em></li><li><b>NSE 1</b><span>Certified in Cybersecurity</span><em>2026</em></li></ul></div></article>
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="c-rui"><i class="jack"></i><span class="yr">RSE and RCNA</span><b class="t">Ruijie Networks</b><span class="deg">Enterprise, routing, switching and WLAN</span><span class="gp">3 certificates, 2023 to 2024</span></button></h3>
+        <div class="deep" id="c-rui"><ul class="items crt"><li><b>RSE</b><span>Enterprise Product</span><em>2024</em></li><li><b>RCNA</b><span>Routing and Switching</span><em>2023</em></li><li><b>RCNA</b><span>WLAN</span><em>2023</em></li></ul></div></article>
+      <article class="node "><h3 class="hd" role="heading" aria-level="2"><button type="button" data-plug="top" aria-controls="c-bns"><i class="jack"></i><span class="yr">National</span><b class="t">BNSP</b><span class="deg">Indonesia’s professional certification authority</span><span class="gp">2 certificates, 2019 to 2020</span></button></h3>
+        <div class="deep" id="c-bns"><ul class="items crt"><li><b>BNSP</b><span>Network Administrator</span><em>2020</em></li><li><b>BNSP</b><span>Network Technician</span><em>2019</em></li></ul></div></article>
     </div>
-    <p class="note">BNSP is Indonesia’s national professional certification authority.</p>
   </div>
 </section>
 
@@ -218,20 +206,23 @@
       <a href="https://www.linkedin.com/in/sectiofatkhul" target="_blank" rel="noopener noreferrer"><b>LinkedIn</b>linkedin.com/in/sectiofatkhul</a>
       <a href="https://github.com/sectiofatkhulhaq" target="_blank" rel="noopener noreferrer"><b>GitHub</b>github.com/sectiofatkhulhaq</a>
     </div>
-    <div class="offer">
-      <div><h3 role="heading" aria-level="2">Implement</h3><p>Firewall, WAF, load balancer and DDoS protection, from assessment to go-live.</p></div>
-      <div><h3 role="heading" aria-level="2">Manage</h3><p>Monitoring, incident response, policy tuning and maintenance.</p></div>
-      <div><h3 role="heading" aria-level="2">Advise</h3><p>The right solution and policy for your network and its risks.</p></div>
-    </div>
     <p class="note">This site sets no cookies, runs no trackers and loads nothing from other servers.</p>
   </div>
 </section>
 
 <section class="view piped" id="lab" data-tabs>
   <svg class="spine" aria-hidden="true"></svg>
-  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Lab</h2><p>Six hands-on exercises from network security work. Safe to break, with simulated traffic only.</p></div>
-  <div class="find deck solo"><div class="chips" role="group" aria-label="Exercises"><span>Exercise</span><button type="button" data-for="l-map">Two data centers</button><button type="button" data-for="l-attack">Attack the network</button><button type="button" data-for="l-rules">Fix the firewall</button><button type="button" data-for="l-waf">Be the web filter</button><button type="button" data-for="l-fault">Find the fault</button><button type="button" data-for="l-net">Subnet sprint</button></div><p id="labdone" aria-live="polite">0 of 6 completed</p></div>
+  <div class="top plainhead"><h2 tabindex="-1" role="heading" aria-level="1">Lab</h2><p>Six hands-on exercises with simulated traffic. Safe to break.</p></div>
+  <div class="find deck solo"><button type="button" id="lab-all">All exercises</button><div class="chips" role="group" aria-label="Exercises"><button type="button" data-for="l-map">Two data centers</button><button type="button" data-for="l-attack">Attack the network</button><button type="button" data-for="l-rules">Fix the firewall</button><button type="button" data-for="l-waf">Be the web filter</button><button type="button" data-for="l-fault">Find the fault</button><button type="button" data-for="l-net">Subnet sprint</button></div><p id="labdone" aria-live="polite">0 of 6 completed</p></div>
   <div class="body">
+    <div id="l-start" class="nodes-menu">
+      <div class="hd"><button type="button" data-plug="top" data-open="l-map"><i class="jack"></i><b class="t">Two data centers</b><span class="deg">Break devices and see what still works</span></button></div>
+      <div class="hd"><button type="button" data-plug="top" data-open="l-attack"><i class="jack"></i><b class="t">Attack the network</b><span class="deg">Send an attack and see which layer stops it</span></button></div>
+      <div class="hd"><button type="button" data-plug="top" data-open="l-rules"><i class="jack"></i><b class="t">Fix the firewall</b><span class="deg">Put the rules in the right order</span></button></div>
+      <div class="hd"><button type="button" data-plug="top" data-open="l-waf"><i class="jack"></i><b class="t">Be the web filter</b><span class="deg">Allow or block each web request</span></button></div>
+      <div class="hd"><button type="button" data-plug="top" data-open="l-fault"><i class="jack"></i><b class="t">Find the fault</b><span class="deg">Run checks and name the cause</span></button></div>
+      <div class="hd"><button type="button" data-plug="top" data-open="l-net"><i class="jack"></i><b class="t">Subnet sprint</b><span class="deg">Six quick subnet questions</span></button></div>
+    </div>
     <div id="l-map" class="bench">
       <div id="svc" data-plug="left" role="group" aria-label="Follow a service"></div>
       <div id="dc"></div>

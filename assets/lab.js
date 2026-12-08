@@ -36,6 +36,7 @@
     solved.add(id);
     const b = $('#lab [data-for="' + id + '"]');
     b.classList.add('done');
+    $('#lab [data-open="' + id + '"]').classList.add('done');
     b.setAttribute('aria-label', b.textContent + ', completed');
     $('#labdone').textContent = solved.size + ' of ' + all('#lab [data-for]').length + ' completed';
   }
