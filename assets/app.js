@@ -1002,9 +1002,11 @@
   }
   me.addEventListener('click', (e) => { if (!small8()) return; e.preventDefault(); menu(sheet8.hidden, true); });
   me.addEventListener('keydown', (e) => { if (e.key === ' ' && small8()) { e.preventDefault(); menu(sheet8.hidden, true); } });
+  // On a small screen the bar shows the name of the open page only, and that name opens the menu too.
+  strip.addEventListener('click', (e) => { if (small8() && e.target.closest('[aria-current]')) { e.preventDefault(); menu(sheet8.hidden, true); } });
   sheet8.addEventListener('click', (e) => { if (e.target.closest('a')) menu(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet8.hidden) { e.stopImmediatePropagation(); menu(false, true); } }, true);
-  document.addEventListener('focusin', (e) => { if (!sheet8.hidden && !sheet8.contains(e.target) && !me.contains(e.target)) menu(false); });
+  document.addEventListener('focusin', (e) => { if (!sheet8.hidden && !sheet8.contains(e.target) && !me.contains(e.target) && !strip.contains(e.target)) menu(false); });
   addEventListener('hashchange', () => menu(false));
   addEventListener('resize', () => { if (!sheet8.hidden && innerWidth > 900) menu(false); else if (!sheet8.hidden) wireMenu(); nameMe(); });
   nameMe();
@@ -2354,7 +2356,7 @@
   const lanes = $('#lanes');
   const laneSvg = lanes.querySelector('.run');
   const nowAt = (() => { const d = new Date(); return d.getFullYear() + (d.getMonth() + d.getDate() / 31) / 12; })();
-  const study = all('.lane', lanes).map((n) => ({ n, side: n.classList.contains('side'), b: n.querySelector('button'), pane: n.querySelector('.deep'), from: Number(n.dataset.from), to: n.dataset.to === 'now' ? nowAt : Number(n.dataset.to) }));
+  const study = all('.lane', lanes).map((n) => ({ n, side: n.classList.contains('beside'), b: n.querySelector('button'), pane: n.querySelector('.deep'), from: Number(n.dataset.from), to: n.dataset.to === 'now' ? nowAt : Number(n.dataset.to) }));
   const FIRST = Math.floor(Math.min(...study.map((s) => s.from)));
   const LAST = Math.ceil(nowAt);
   const ticks = [];
@@ -2367,7 +2369,7 @@
   lanes.classList.add('live');
   const laneBox = ropeBox(laneSvg);
   study.forEach((s) => { s.rope = rope(laneBox, 2); });
-  study.forEach((s) => { s.plug = svg('rect', { class: 'plug' }); laneSvg.append(s.plug); });
+  study.forEach((s) => { s.twig = s.side ? ['case', 'core'].map((c) => svg('path', { class: c })) : []; s.plug = svg('rect', { class: 'plug' }); laneSvg.append(...s.twig, s.plug); });
   let picked3 = study[0];
   const setPath = (w, d, hair) => { [w.case, w.core, w.flow].forEach((n) => n.setAttribute('d', d)); w.hairs.forEach((n, i) => n.setAttribute('d', hair ? hair(i) : d)); };
   const ends = (w, a, b) => [[w.from, a], [w.to, b]].forEach(([n, q]) => { n.setAttribute('cx', q[0]); n.setAttribute('cy', q[1]); });
@@ -2376,8 +2378,8 @@
     if (!lanes.offsetWidth) return;
     const small = slim();
     const L = lanes.getBoundingClientRect();
-    // On a wide screen the branch hangs on the main cable, so it needs no line of its own from the portrait.
-    study.forEach((s) => { if (s.side && !small) delete s.b.dataset.plug; else s.b.dataset.plug = 'left'; });
+    // The branch hangs on the study it ran beside, so it needs no line of its own from the portrait.
+    study.forEach((s) => { if (s.side) delete s.b.dataset.plug; else s.b.dataset.plug = 'left'; s.plug.style.display = small && !s.side ? 'none' : ''; s.twig.forEach((n) => { n.style.display = small && s.side ? '' : 'none'; }); });
     if (small) {
       // Every study is a card with the same time scale, so cards can be compared from top to bottom.
       const C = seat(study[0].b, lanes);
@@ -2387,6 +2389,11 @@
       study.forEach((s) => {
         const B = seat(s.b, lanes), x1 = at(s.to), x2 = at(s.from), y = B.y + B.h - 19;
         s.at = [x1, y];
+        if (s.side) {
+          const jx = B.x, jy = B.y + B.h / 2;
+          s.twig.forEach((n) => n.setAttribute('d', run([[C.x + 12, B.y - 12], [C.x + 12, jy], [jx, jy]], 10)));
+          Object.entries({ x: jx - 9, y: jy - 8, width: 18, height: 16, rx: 3 }).forEach(([k, v]) => s.plug.setAttribute(k, v));
+        }
         setPath(s.rope, `M${x1} ${y}H${x2}`, (h) => `M${x1} ${y}C${x1 + (x2 - x1) * 0.3} ${y + [6, -6][h]} ${x1 + (x2 - x1) * 0.7} ${y + [-6, 6][h]} ${x2} ${y}`);
         ends(s.rope, [x1, y], [x2, y]);
       });
@@ -2453,6 +2460,7 @@
   extra.education = (put, cores) => {
     study.forEach((s) => {
       const c = cores[feedOf(s)], start = c ? c.getTotalLength() : 0;
+      if (s.side && slim()) put(s.twig, start, () => []);
       put([s.rope.case, s.rope.core, ...s.rope.hairs], start, (p) => [[s.rope.from, start], [s.plug, start], [s.rope.to, start + p.getTotalLength()]]);
     });
   };
